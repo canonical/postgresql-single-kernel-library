@@ -5,6 +5,13 @@ name: Promote charm
 on:
   workflow_dispatch:
     inputs:
+      charm-directory:
+        description: Promote the charm in this directory
+        required: true
+        type: choice
+        options:
+          - kubernetes
+          - machines
       from-risk:
         description: Promote from this Charmhub risk
         required: true
@@ -24,12 +31,13 @@ on:
 
 jobs:
   promote:
-    name: Promote charm
+    name: Promote charm | ${{ inputs.charm-directory }}
     uses: canonical/data-platform-workflows/.github/workflows/_promote_charm_legacy_1.yaml@v56.0.0
     with:
       track: '14'
       from-risk: ${{ inputs.from-risk }}
       to-risk: ${{ inputs.to-risk }}
+      path-to-charm-directory: ${{ inputs.charm-directory }}
     secrets:
       charmhub-token: ${{ secrets.CHARMHUB_TOKEN_PROMOTION }}
     permissions:
