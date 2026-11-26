@@ -9,9 +9,9 @@ concurrency:
 on:
   pull_request:
     paths-ignore:
-      - '.gitignore'
-      - '.jujuignore'
-      - 'LICENSE'
+      - '**/.gitignore'
+      - '**/.jujuignore'
+      - '**/LICENSE'
       - '**.md'
       - .github/renovate.json5
   # Triggered on schedule by .github/workflows/scheduled_ci_*.yaml on default branch
@@ -47,7 +47,13 @@ jobs:
     cache-mode: none
 
   lint:
-    name: Lint
+    name: Lint | ${{ matrix.path }}
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - kubernetes
+          - machines
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -60,12 +66,19 @@ jobs:
           pipx install tox
           pipx install poetry
       - name: tox run -e lint
+        working-directory: ${{ matrix.path }}
         run: tox run -e lint
     permissions: {}
     cache-mode: none
 
   unit-test:
-    name: Unit test charm
+    name: Unit test charm | ${{ matrix.path }}
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - kubernetes
+          - machines
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -78,12 +91,19 @@ jobs:
           pipx install tox
           pipx install poetry
       - name: Run tests
+        working-directory: ${{ matrix.path }}
         run: tox run -e unit
     permissions: {}
     cache-mode: none
 
   terraform-test:
-    name: Lint & unit test terraform module
+    name: Lint & unit test terraform module | ${{ matrix.path }}
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - kubernetes
+          - machines
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -98,14 +118,22 @@ jobs:
           pipx install tox
           pipx install poetry
       - name: Terraform lint (fmt/init/validate)
+        working-directory: ${{ matrix.path }}
         run: tox run -e lint-terraform
       - name: Module & constraint-composition tests
+        working-directory: ${{ matrix.path }}
         run: tox run -e terraform
     permissions: {}
     cache-mode: none
 
   alert-test:
-    name: Test Prometheus Alert Rules
+    name: Test Prometheus Alert Rules | ${{ matrix.path }}
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - kubernetes
+          - machines
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -116,30 +144,49 @@ jobs:
       - name: Install prometheus snap
         run: sudo snap install prometheus
       - name: Check validity of prometheus alert rules
+        working-directory: ${{ matrix.path }}
         run: promtool check rules src/prometheus_alert_rules/*
       - name: Run unit tests for prometheus alert rules
+        working-directory: ${{ matrix.path }}
         run: promtool test rules tests/alerts/*.yaml
     permissions: {}
     cache-mode: none
 
   build:
-    name: Build charm
+    name: Build charm | ${{ matrix.path }}
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - kubernetes
+          - machines
     uses: canonical/data-platform-workflows/.github/workflows/build_charm.yaml@v56.0.0
+    with:
+      path-to-charm-directory: ${{ matrix.path }}
+      # Temporary until canonical/charmcraftcache-hub lists this repository's machines and kubernetes charms
+      cache: false
     permissions:
       contents: read
     cache-mode: none
 
   integration-test:
-    name: Integration test charm
+    name: Integration test charm | ${{ matrix.path }}
     needs:
       - lint-workflows
       - lint
       - unit-test
       - terraform-test
       - build
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - kubernetes
+          - machines
     uses: $/.github/workflows/integration_test.yaml
     with:
       artifact-prefix: ${{ needs.build.outputs.artifact-prefix }}
+      path-to-charm-directory: ${{ matrix.path }}
     secrets:
       AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}
       AWS_SECRET_KEY: ${{ secrets.AWS_SECRET_KEY }}
