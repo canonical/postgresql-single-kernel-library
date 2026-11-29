@@ -600,6 +600,7 @@ class PostgreSQLEventsHandler(Object):
             (primary_cluster := self.async_replication_manager.get_primary_cluster())
             and self.state.model.app != primary_cluster
             and self.state.peer_relation
+            and self.state.unit_ip not in self.state.application.members_ips
             and self.state.peer_relation.data[self.state.model.unit].get(
                 "unit-promoted-cluster-counter"
             )
