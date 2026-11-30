@@ -596,6 +596,28 @@ class PostgreSQLEventsHandler(Object):
             logger.debug("Early exit on_start: Unit blocked")
             return False
 
+        already_member = (
+            self.state.substrate == Substrates.VM
+            and self.state.unit_ip in self.state.application.members_ips
+        ) or (
+            self.state.substrate == Substrates.K8S
+            and self.state.endpoint in self.state.application.endpoints
+        )
+        if (
+            (primary_cluster := self.async_replication_manager.get_primary_cluster())
+            and self.state.model.app != primary_cluster
+            and self.state.peer_relation
+            and already_member
+            and self.state.peer_relation.data[self.state.model.unit].get(
+                "unit-promoted-cluster-counter"
+            )
+            != self.async_replication_manager.get_highest_promoted_cluster_counter_value()
+        ):
+            logger.info(
+                "Early exit on_start: Cluster replication switch detected. Waiting for replication to start"
+            )
+            return False
+
         return True
 
     def _on_start(self, event: StartEvent) -> None:
