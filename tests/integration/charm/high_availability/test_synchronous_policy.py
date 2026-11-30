@@ -121,12 +121,15 @@ def test_majority(juju: jubilant.Juju, app_name: str) -> None:
 def test_constant(juju: jubilant.Juju, app_name: str) -> None:
     juju.config(app_name, {"synchronous-node-count": "2"})
 
+    # Active/idle can still reflect the previous config, before Patroni converges.
+    # Wait for both status and roles within the existing readiness budget.
     with fast_forward(juju):
-        juju.wait(wait_for_apps_status(jubilant.all_active, app_name), timeout=300)
-
-    for attempt in Retrying(stop=stop_after_attempt(3), wait=wait_fixed(5), reraise=True):
-        with attempt:
-            roles = get_cluster_roles(juju, next(iter(juju.status().get_units(app_name))))
-            assert len(roles["primaries"]) == 1
-            assert len(roles["sync_standbys"]) == 2
-            assert len(roles["replicas"]) == 0
+        for attempt in Retrying(stop=stop_after_delay(300), wait=wait_fixed(5), reraise=True):
+            with attempt:
+                status = juju.status()
+                assert wait_for_apps_status(jubilant.all_active, app_name)(status)
+                roles = get_cluster_roles(juju, next(iter(status.get_units(app_name))))
+                logger.info(f"Waiting for 1 primary and 2 sync standbys, got: {roles}")
+                assert len(roles["primaries"]) == 1
+                assert len(roles["sync_standbys"]) == 2
+                assert len(roles["replicas"]) == 0
