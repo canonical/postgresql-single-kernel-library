@@ -3,13 +3,13 @@
 ## What qualifies as a security issue
 
 Credentials leakage, outdated dependencies with known vulnerabilities, and
-other issues that could lead to unprivileged or unauthorised access to the
+other issues that could lead to unprivileged or unauthorized access to the
 database or the system.
 
 ## Reporting a vulnerability
 
 The easiest way to report a security issue is through
-[GitHub](https://github.com/canonical/postgresql-k8s-operator/security/advisories/new). See
+[GitHub](https://github.com/canonical/postgresql-single-kernel-library/security/advisories/new). See
 [Privately reporting a security
 vulnerability](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing/privately-reporting-a-security-vulnerability)
 for instructions.

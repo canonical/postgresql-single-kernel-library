@@ -6,7 +6,7 @@ This documents explains the processes and practices recommended for contributing
 this operator.
 
 - Generally, before developing enhancements to this charm, you should consider [opening an issue
-  ](https://github.com/canonical/postgresql-operator/issues) explaining your use case.
+  ](https://github.com/canonical/postgresql-single-kernel-library/issues) explaining your use case.
 - If you would like to chat with us about your use-cases or proposed implementation, you can reach
   us using any channel from our [Contacts](https://charmhub.io/postgresql/docs/r-contacts).
 - Familiarising yourself with the [Charmed Operator Framework](https://juju.is/docs/sdk) library
@@ -19,6 +19,9 @@ this operator.
   the `main` branch. This also avoids merge commits and creates a linear Git commit history.
 
 ## Developing
+
+Each charm has its own directory: `machines/` (VM) and `kubernetes/` (K8s). Run the commands
+below from the directory of the charm you work on.
 
 You can create an environment for development with `tox`:
 
@@ -75,7 +78,7 @@ Ensure local pip binaries are in your $PATH (otherwise re-login to your shell):
 charmcraftcache --help
 ```
 
-Build the charm (inside this Git repository):
+Build the charm (inside its directory, `machines/` or `kubernetes/`):
 
 ```shell
 charmcraftcache pack
@@ -90,8 +93,12 @@ juju add-model dev
 # Enable DEBUG logging
 juju model-config logging-config="<root>=INFO;unit=DEBUG"
 
-# Deploy the charm
+# Deploy the VM charm (from machines/)
 juju deploy ./postgresql_ubuntu@22.04-amd64.charm
+
+# Or deploy the K8s charm (from kubernetes/)
+juju deploy ./postgresql-k8s_ubuntu@22.04-amd64.charm --trust \
+    --resource postgresql-image=$(yq -r '.["resources"]["postgresql-image"]["upstream-source"]' metadata.yaml)
 ```
 
 ## Canonical Contributor Agreement
