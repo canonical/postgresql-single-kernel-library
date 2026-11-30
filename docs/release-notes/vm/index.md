@@ -24,6 +24,7 @@ All revisions of PostgreSQL described below are built for *Ubuntu 24.04 LTS (Nob
 
 | Charmhub revision</br>(amd, arm)  | Snap revision</br>(amd, arm) | PostgreSQL version | Minimum Juju version |
 |:---------------------------------:|:------------------------:|:------------------:|:--------------------:|
+| {ref}`1261, 1262 <rev-1261-1262>` |         428, 427         |        16.15       |         `3.6.28+`      |
 | {ref}`1218, 1219 <rev-1218-1219>` |         416, 415         |        16.15       |         `3.6.24+`      |
 | {ref}`1158, 1157 <rev-1157-1158>` |         366, 365         |        16.14       |         `3.6.21+`      |
 | {ref}`1088, 1089 <rev-1088-1089>` |         282, 283         |        16.13       |         `3.6.21+`      |
@@ -36,6 +37,7 @@ All revisions of PostgreSQL described below are built for *Ubuntu 24.04 LTS (Nob
 :titlesonly:
 :hidden:
 
+1261-1262
 1218-1219
 1157-1158
 1088-1089
