@@ -129,6 +129,12 @@ prepare: |
     local-storage:
       enabled: true
   EOF
+          # Same cleanup as concierge's handleExistingContainerd(), skipped because we bootstrap
+          # first: the runner's /run/containerd fails the k8s bootstrap pre-init checks
+          if systemctl is-active --quiet containerd.service; then
+              systemctl stop containerd.service
+          fi
+          rm -rf /run/containerd
           k8s bootstrap --file /tmp/k8s-bootstrap.yaml
       else
           # Already bootstrapped (or k8sd never answered): the pod CIDR may be the default one
