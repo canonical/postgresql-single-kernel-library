@@ -4,4 +4,6 @@ backends:
 environment:
   TEST_MODULE: charm/spaces/test_spaced_async_replication.py
 execute: |
-  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing
+  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing --alluredir="$SPREAD_TASK/allure-results"
+artifacts:
+  - allure-results
