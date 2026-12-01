@@ -1,5 +1,0 @@
-services:
-  postgresql:
-    override: merge
-    backoff-delay: 150s
-    backoff-limit: 150s
