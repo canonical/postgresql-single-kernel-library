@@ -366,14 +366,30 @@ def test_failover_in_standby_cluster(
     else:
         retry_if_cli_error(lambda: model_2.remove_unit(DB_APP_2, num_units=1))
 
+    # Juju can retain removed units in status after they become terminated.
+    def surviving_units(status: jubilant.Status) -> list[jubilant.statustypes.UnitStatus]:
+        return [
+            unit
+            for unit in status.apps[DB_APP_2].units.values()
+            if unit.workload_status.current != "terminated"
+        ]
+
     retry_if_cli_error(
         lambda: model_2.wait(
-            ready=lambda status: len(status.apps[DB_APP_2].units) == 2, timeout=2 * MINUTE_SECS
+            ready=lambda status: len(surviving_units(status)) == 2, timeout=2 * MINUTE_SECS
         )
     )
     retry_if_cli_error(
         lambda: model_2.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_2), timeout=10 * MINUTE_SECS
+            ready=lambda status: (
+                status.apps[DB_APP_2].app_status.current == "active"
+                and len(surviving_units(status)) == 2
+                and all(
+                    unit.workload_status.current == "active" and unit.juju_status.current == "idle"
+                    for unit in surviving_units(status)
+                )
+            ),
+            timeout=10 * MINUTE_SECS,
         )
     )
 
