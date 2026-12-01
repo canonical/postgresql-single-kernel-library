@@ -76,7 +76,7 @@ def test_reelection(
         scale_ha_application(juju, app, 2)
 
     # Failover needs an operational synchronous standby before the primary is killed.
-    for attempt in Retrying(stop=stop_after_delay(600), wait=wait_fixed(3), reraise=True):
+    for attempt in Retrying(stop=stop_after_delay(120), wait=wait_fixed(3), reraise=True):
         with attempt:
             units = juju.status().apps[app].units
             members = get_patroni_cluster(get_unit_address(juju, next(iter(units))))["members"]
