@@ -12,6 +12,7 @@ from single_kernel_postgresql.config.enums import Substrates
 from single_kernel_postgresql.config.literals import (
     CONFIGURATION_ERROR_MESSAGE,
     EXTENSION_OBJECT_MESSAGE,
+    EXTENSIONS_CHANGE_FAILED_MESSAGE,
     EXTENSIONS_DEPENDENCY_MESSAGE,
 )
 from single_kernel_postgresql.core.state import CharmState
@@ -1267,6 +1268,37 @@ def test_extension_object_block_survives_collect_and_recompute(harness_config, h
     # The self-heal pass (the object still gone) clears the flag.
     client.enable_disable_extensions.side_effect = None
     harness_config.reconcile_extensions(client)
+    assert "configuration-error" not in harness.charm.state.peer.data
+    assert isinstance(harness.charm.unit.status, ActiveStatus)
+
+
+def test_reconcile_extensions_blocks_on_failed_extensions_and_self_heals(
+    harness_config, harness, caplog
+):
+    """A plugin PostgreSQL refuses must be visible, not a silent active unit."""
+    client = Mock()
+    client.enable_disable_extensions.side_effect = PostgreSQLEnableDisableExtensionError(
+        "debversion (postgres): negator operator >= is already the negator of operator <",
+        extensions=["debversion"],
+    )
+    with patch("single_kernel_postgresql.managers.patroni.PatroniManager.get_primary") as _primary:
+        _primary.return_value = "postgresql-0"
+        with caplog.at_level(logging.ERROR):
+            harness_config.reconcile_extensions(client)
+        assert "debversion" in caplog.text
+        assert harness.charm.unit.status == BlockedStatus(EXTENSIONS_CHANGE_FAILED_MESSAGE)
+        assert (
+            harness.charm.state.peer.data["configuration-error"]
+            == EXTENSIONS_CHANGE_FAILED_MESSAGE
+        )
+
+        # Still failing: stays blocked.
+        harness_config.reconcile_extensions(client)
+        assert harness.charm.unit.status == BlockedStatus(EXTENSIONS_CHANGE_FAILED_MESSAGE)
+
+        # Fixed (plugin disabled or snap refreshed): the block lifts.
+        client.enable_disable_extensions.side_effect = None
+        harness_config.reconcile_extensions(client)
     assert "configuration-error" not in harness.charm.state.peer.data
     assert isinstance(harness.charm.unit.status, ActiveStatus)
 

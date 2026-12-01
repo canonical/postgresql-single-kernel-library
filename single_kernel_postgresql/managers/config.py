@@ -39,6 +39,7 @@ from single_kernel_postgresql.config.exceptions import (
 from single_kernel_postgresql.config.literals import (
     CONFIGURATION_ERROR_MESSAGE,
     EXTENSION_OBJECT_MESSAGE,
+    EXTENSIONS_CHANGE_FAILED_MESSAGE,
     EXTENSIONS_DEPENDENCY_MESSAGE,
     PG_CRON_DATABASE,
     PGBACKREST_CONF_FILE,
@@ -901,6 +902,21 @@ class ConfigManager(BaseManager):
             self.set_unit_status(ActiveStatus())
             original_status = self.state.peer.unit.status
         self.set_unit_status(WaitingStatus("Updating extensions"))
+        if not self._apply_extension_changes(postgresql_client, extensions, database):
+            return
+        if original_status.message in (EXTENSION_OBJECT_MESSAGE, EXTENSIONS_CHANGE_FAILED_MESSAGE):
+            self.clear_configuration_error()
+            self.set_unit_status(ActiveStatus())
+            return
+        self._restore_unit_status(original_status)
+
+    def _apply_extension_changes(
+        self,
+        postgresql_client: PostgreSQLClient,
+        extensions: dict[str, bool],
+        database: str | None,
+    ) -> bool:
+        """Run the extension changes; return False when the unit got blocked."""
         try:
             postgresql_client.enable_disable_extensions(extensions, database)
         except psycopg2.errors.DependentObjectsStillExist as e:  # ty: ignore[possibly-missing-submodule]
@@ -912,14 +928,27 @@ class ConfigManager(BaseManager):
             )
             self.block_on_configuration_error(EXTENSION_OBJECT_MESSAGE)
             self.set_unit_status(BlockedStatus(EXTENSION_OBJECT_MESSAGE))
-            return
+            return False
         except (PostgreSQLEnableDisableExtensionError, PostgreSQLUndefinedHostError) as e:
             logger.exception("failed to change plugins: %s", str(e))
-        if original_status.message == EXTENSION_OBJECT_MESSAGE:
-            self.clear_configuration_error()
-            self.set_unit_status(ActiveStatus())
-            return
-        self._restore_unit_status(original_status)
+            if failed := getattr(e, "extensions", None):
+                self._block_on_failed_extensions(failed)
+                return False
+        return True
+
+    def _block_on_failed_extensions(self, failed: list[str]) -> None:
+        """Block when PostgreSQL refused to enable/disable specific plugins.
+
+        Surfaces the failure instead of returning to active with the config
+        silently unapplied.
+        """
+        logger.error(
+            "Could not enable/disable plugin(s): %s. Revert the related "
+            "`plugin-<plugin_name>-enable` config option(s) to unblock.",
+            ", ".join(failed),
+        )
+        self.block_on_configuration_error(EXTENSIONS_CHANGE_FAILED_MESSAGE)
+        self.set_unit_status(BlockedStatus(EXTENSIONS_CHANGE_FAILED_MESSAGE))
 
     def _check_extension_dependencies(self, extension: str, enable: bool) -> bool:
         """Whether enabling the extension needs other plugins enabled first (port)."""

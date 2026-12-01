@@ -13,7 +13,11 @@ import pytest
 from charmlibs import snap
 from ops import BlockedStatus, ModelError
 from single_kernel_postgresql.config.enums import Substrates
-from single_kernel_postgresql.config.literals import PEER_RELATION
+from single_kernel_postgresql.config.literals import (
+    EXTENSION_OBJECT_MESSAGE,
+    EXTENSIONS_CHANGE_FAILED_MESSAGE,
+    PEER_RELATION,
+)
 from single_kernel_postgresql.managers.patroni import PatroniManager
 from single_kernel_postgresql.utils.backup import (
     FAILED_TO_CHECK_STANZA_ERROR_MESSAGE,
@@ -124,6 +128,24 @@ def test_update_status_runs_for_s3_blocked_units(handler, harness):
         handler.refresh_manager.refresh = Mock(in_progress=False)
         handler.state.peer.unit = SimpleNamespace(status=BlockedStatus(S3_BLOCK_MESSAGES[0]))
         assert handler._can_run_on_update_status() is True
+
+
+@pytest.mark.parametrize("message", [EXTENSION_OBJECT_MESSAGE, EXTENSIONS_CHANGE_FAILED_MESSAGE])
+def test_update_status_retries_blocked_extension_changes(handler, harness, message):
+    with (
+        patch.object(type(handler.state), "has_raft_keys", Mock(return_value=False)),
+        patch(
+            "single_kernel_postgresql.core.peer_relation.PostgreSQLApplication.is_cluster_initialised",
+            new_callable=PropertyMock,
+            return_value=True,
+        ),
+        patch.object(type(handler.config_manager), "reconcile_extensions") as reconcile,
+        patch.object(handler, "postgresql"),
+    ):
+        handler.refresh_manager.refresh = Mock(in_progress=False)
+        handler.state.model.unit.status = BlockedStatus(message)
+        assert handler._can_run_on_update_status() is False
+    reconcile.assert_called_once()
 
 
 def test_storage_detaching_noop_on_scale_down(handler, harness):

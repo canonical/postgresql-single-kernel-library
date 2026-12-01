@@ -28,6 +28,7 @@ from single_kernel_postgresql.config.exceptions import (
 from single_kernel_postgresql.config.literals import (
     APP_SCOPE,
     EXTENSION_OBJECT_MESSAGE,
+    EXTENSIONS_CHANGE_FAILED_MESSAGE,
     INSUFFICIENT_SIZE_WARNING,
     MONITORING_PASSWORD_KEY,
     PATRONI_PASSWORD_KEY,
@@ -408,8 +409,9 @@ def test_update_status_blocked_non_s3_fixes_leader_annotation(handler, container
     fix_annotation.assert_called_once_with()
 
 
-def test_update_status_retries_extension_disable(handler, container):
-    handler.state.model.unit.status = BlockedStatus(EXTENSION_OBJECT_MESSAGE)
+@pytest.mark.parametrize("message", [EXTENSION_OBJECT_MESSAGE, EXTENSIONS_CHANGE_FAILED_MESSAGE])
+def test_update_status_retries_extension_disable(handler, container, message):
+    handler.state.model.unit.status = BlockedStatus(message)
     with patch.object(type(handler.config_manager), "reconcile_extensions") as reconcile:
         assert handler._on_update_status_early_exit_checks(container) is True
     reconcile.assert_called_once()

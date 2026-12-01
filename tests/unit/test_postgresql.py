@@ -1,7 +1,7 @@
 # Copyright 2025 Canonical Ltd.
 # See LICENSE file for licensing details.
 # ruff: noqa: I001
-from unittest.mock import call, patch, sentinel, PropertyMock
+from unittest.mock import MagicMock, call, patch, sentinel, PropertyMock
 from datetime import datetime, timezone, UTC
 
 import psycopg2
@@ -27,6 +27,7 @@ from single_kernel_postgresql.utils.postgresql import (
     PostgreSQLCreateSubscriptionError,
     PostgreSQLCreateUserError,
     PostgreSQLDatabasesSetupError,
+    PostgreSQLEnableDisableExtensionError,
     PostgreSQLGetLastArchivedWALError,
     PostgreSQLListDatabasesError,
     PostgreSQLUndefinedHostError,
@@ -1366,3 +1367,75 @@ def test_create_subscription_wraps_error_when_budget_exhausted():
         with pytest.raises(PostgreSQLCreateSubscriptionError):
             pg.create_subscription("sub_15", "10.0.0.5", "testdb", "user", "pw", "pub", "slot_15")
         assert _connect_to_database.call_count >= 2
+
+
+def _extension_connection(errors):
+    """Connection double whose cursor raises the error mapped to a statement."""
+    connection = MagicMock()
+    connection.__enter__.return_value = connection
+    cursor = connection.cursor.return_value
+    cursor.__enter__.return_value = cursor
+
+    def execute(statement, *_args):
+        if statement in errors:
+            raise errors[statement]
+
+    cursor.execute.side_effect = execute
+    return connection
+
+
+def test_enable_disable_extensions_isolates_a_failing_extension(harness):
+    """One broken extension must not roll back or skip the others.
+
+    PostgreSQL 16.16 rejects the debversion 1.1 script; with a single
+    transaction per database that failure also discarded citext.
+    """
+    connection = _extension_connection({
+        "CREATE EXTENSION IF NOT EXISTS debversion;": psycopg2.errors.InvalidFunctionDefinition(
+            "negator operator >= is already the negator of operator <"
+        )
+    })
+    with (
+        patch.object(
+            type(harness.charm.postgresql), "_connect_to_database", return_value=connection
+        ),
+        patch.object(type(harness.charm.postgresql), "_configure_pgaudit") as _configure_pgaudit,
+        pytest.raises(PostgreSQLEnableDisableExtensionError) as raised,
+    ):
+        harness.charm.postgresql.enable_disable_extensions(
+            {"citext": True, "debversion": True, "hstore": True}, "postgres"
+        )
+
+    assert raised.value.extensions == ["debversion"]
+    assert "debversion" in str(raised.value)
+    assert "negator operator" in str(raised.value)
+    # Every step is committed or rolled back on its own, in order.
+    steps = [
+        step
+        for step in connection.mock_calls + connection.cursor.return_value.mock_calls
+        if step[0] in ("commit", "rollback")
+    ]
+    statements = [c.args[0] for c in connection.cursor.return_value.execute.call_args_list]
+    assert statements[-3:] == [
+        "CREATE EXTENSION IF NOT EXISTS citext;",
+        "CREATE EXTENSION IF NOT EXISTS debversion;",
+        "CREATE EXTENSION IF NOT EXISTS hstore;",
+    ]
+    assert [step[0] for step in steps].count("rollback") == 1
+    assert [step[0] for step in steps].count("commit") == len(statements) - 1
+    # pgaudit is still re-applied after a partial failure.
+    assert _configure_pgaudit.call_args_list == [call(False), call(False)]
+
+
+def test_enable_disable_extensions_still_raises_dependent_objects(harness):
+    connection = _extension_connection({
+        "DROP EXTENSION IF EXISTS citext;": psycopg2.errors.DependentObjectsStillExist()
+    })
+    with (
+        patch.object(
+            type(harness.charm.postgresql), "_connect_to_database", return_value=connection
+        ),
+        patch.object(type(harness.charm.postgresql), "_configure_pgaudit"),
+        pytest.raises(psycopg2.errors.DependentObjectsStillExist),
+    ):
+        harness.charm.postgresql.enable_disable_extensions({"citext": False}, "postgres")

@@ -222,6 +222,7 @@ UPDATE_CERTS_BIN_PATH = "/usr/sbin/update-ca-certificates"
 CERTS_PATH = "/usr/local/share/ca-certificates"
 EXTENSIONS_DEPENDENCY_MESSAGE = "Unsatisfied plugin dependencies. Please check the logs"
 EXTENSION_OBJECT_MESSAGE = "Cannot disable plugins: Existing objects depend on it. See logs"
+EXTENSIONS_CHANGE_FAILED_MESSAGE = "Failed to enable/disable plugins. Please check the logs"
 # K8s charm constant: blocks the unit when the pgdata volume drops under 10% free.
 INSUFFICIENT_SIZE_WARNING = "<10% free space on pgdata volume."
 POSTGRESQL_LOGS_PATTERN = "*.log"

@@ -50,6 +50,7 @@ from single_kernel_postgresql.config.literals import (
     APP_SCOPE,
     CONFIGURATION_ERROR_MESSAGE,
     EXTENSION_OBJECT_MESSAGE,
+    EXTENSIONS_CHANGE_FAILED_MESSAGE,
     INSUFFICIENT_SIZE_WARNING,
     K8S_POSTGRESQL_SERVICE_NAME,
     LOGICAL_REPLICATION_VALIDATION_ERROR_STATUS,
@@ -866,9 +867,12 @@ class PostgreSQLEventsHandler(Object):
             and self.state.peer.unit.status.message
             != self.state.application.data.get("logical-replication-last-block-message")
         ):
-            # If the charm was failing to disable a plugin, try again (the user
-            # may have removed the objects).
-            if self.state.peer.unit.status.message == EXTENSION_OBJECT_MESSAGE:
+            # If the charm was failing to enable/disable a plugin, try again (the
+            # user may have removed the objects, or the snap may have been fixed).
+            if self.state.peer.unit.status.message in (
+                EXTENSION_OBJECT_MESSAGE,
+                EXTENSIONS_CHANGE_FAILED_MESSAGE,
+            ):
                 self.config_manager.reconcile_extensions(self.postgresql())
             logger.debug("on_update_status early exit: Unit is in Blocked status")
             return False
@@ -1032,9 +1036,9 @@ class PostgreSQLEventsHandler(Object):
             and not self.state.application.is_cluster_restoring_backup
             and not self.state.application.is_cluster_restoring_to_time
         ):
-            # If charm was failing to disable plugin, try again and continue
-            # (user may have removed the objects)
-            if unit_status.message == EXTENSION_OBJECT_MESSAGE:
+            # If charm was failing to enable/disable a plugin, try again and
+            # continue (user may have removed the objects)
+            if unit_status.message in (EXTENSION_OBJECT_MESSAGE, EXTENSIONS_CHANGE_FAILED_MESSAGE):
                 self.config_manager.reconcile_extensions(self.postgresql())
                 return True
 

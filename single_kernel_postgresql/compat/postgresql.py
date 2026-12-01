@@ -112,7 +112,17 @@ class PostgreSQLGetPostgreSQLVersionError(PostgreSQLBaseError):
 
 
 class PostgreSQLEnableDisableExtensionError(PostgreSQLBaseError):
-    """Exception raised when enabling/disabling an extension fails."""
+    """Exception raised when enabling/disabling an extension fails.
+
+    ``extensions`` names the extensions PostgreSQL refused to change; it is
+    empty when the failure is not tied to specific extensions (e.g. the
+    database could not be reached).
+    """
+
+    def __init__(self, message: Optional[str] = None, extensions: Optional[List[str]] = None):
+        super().__init__(message)
+        self.message = message
+        self.extensions = extensions or []
 
 
 class PostgreSQLBase:
@@ -449,6 +459,59 @@ class PostgreSQLBase:
             logger.error(f"Failed to delete user: {e}")
             raise PostgreSQLDeleteUserError() from e
 
+    @staticmethod
+    def _change_extension(connection, cursor, extension: str, enable: bool, database: str):
+        """Enable/disable one extension in its own transaction.
+
+        Returns:
+            None on success, otherwise a description of why PostgreSQL refused.
+
+        Raises:
+            psycopg2.errors.DependentObjectsStillExist if objects depend on an
+            extension being disabled.
+        """
+        try:
+            cursor.execute(
+                f"CREATE EXTENSION IF NOT EXISTS {extension};"
+                if enable
+                else f"DROP EXTENSION IF EXISTS {extension};"
+            )
+            connection.commit()
+        except psycopg2.errors.UniqueViolation:  # type: ignore
+            # Concurrently created by another session.
+            connection.rollback()
+        except psycopg2.errors.DependentObjectsStillExist:  # type: ignore
+            raise
+        except psycopg2.Error as e:
+            connection.rollback()
+            action = "enable" if enable else "disable"
+            reason = str(e).strip()
+            logger.error(
+                "Failed to %s extension %s in database %s: %s", action, extension, database, reason
+            )
+            return f"{extension} ({action} in {database}): {reason}"
+        return None
+
+    def _change_extensions_in_database(
+        self, database: str, extensions: Dict[str, bool]
+    ) -> Dict[str, str]:
+        """Enable/disable the extensions in one database.
+
+        Returns:
+            the extensions PostgreSQL refused to change, mapped to the reason.
+        """
+        failures = {}
+        with self._connect_to_database(
+            database=database
+        ) as connection, connection.cursor() as cursor:
+            for extension, enable in extensions.items():
+                if extension == "pg_cron" and database != PG_CRON_DATABASE:
+                    continue
+                failure = self._change_extension(connection, cursor, extension, enable, database)
+                if failure is not None:
+                    failures[extension] = failure
+        return failures
+
     def enable_disable_extensions(
         self, extensions: Dict[str, bool], database: Optional[str] = None
     ) -> None:
@@ -478,26 +541,24 @@ class PostgreSQLBase:
 
             self._configure_pgaudit(False)
 
-            # Enable/disabled the extension in each database.
+            # Enable/disable the extensions in each database. Each extension is
+            # committed on its own, so one that PostgreSQL refuses does not roll
+            # back (or prevent) the changes to the others.
+            failures: Dict[str, str] = {}
             for database in databases:
-                with self._connect_to_database(
-                    database=database
-                ) as connection, connection.cursor() as cursor:
-                    for extension, enable in ordered_extensions.items():
-                        if extension == "pg_cron" and database != PG_CRON_DATABASE:
-                            continue
-                        cursor.execute(
-                            f"CREATE EXTENSION IF NOT EXISTS {extension};"
-                            if enable
-                            else f"DROP EXTENSION IF EXISTS {extension};"
-                        )
+                for extension, failure in self._change_extensions_in_database(
+                    database, ordered_extensions
+                ).items():
+                    failures.setdefault(extension, failure)
             self._configure_pgaudit(ordered_extensions.get("pgaudit", False))
-        except psycopg2.errors.UniqueViolation:  # type: ignore
-            pass
+            if failures:
+                raise PostgreSQLEnableDisableExtensionError(
+                    "; ".join(failures.values()), extensions=list(failures)
+                )
         except psycopg2.errors.DependentObjectsStillExist:  # type: ignore
             raise
         except psycopg2.Error as e:
-            raise PostgreSQLEnableDisableExtensionError() from e
+            raise PostgreSQLEnableDisableExtensionError(str(e).strip()) from e
         finally:
             if connection is not None:
                 connection.close()
