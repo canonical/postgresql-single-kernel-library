@@ -94,6 +94,54 @@ prepare: |
   cd "$SPREAD_PATH"
   snap install --classic concierge
 
+  if [ "$SUBSTRATE" = k8s ]; then
+      # Runner network, to check it does not overlap the pod CIDR below
+      ip -4 addr
+      ip -4 route
+
+      # GitHub runners have addresses in 10.1.0.0/16, the default Canonical K8s pod CIDR: the pod
+      # that gets 10.1.0.1 loses networking. Bootstrap with another pod CIDR before concierge, which
+      # skips `k8s bootstrap` (it has no CIDR option) when the node is already part of a cluster
+      snap install k8s --classic --channel=1.32-classic/stable
+      # Right after the install k8sd may not answer yet: wait until `k8s status` gives a definite answer
+      for _ in $(seq 30); do
+          if k8s_status="$(k8s status 2>&1)"; then
+              break
+          fi
+          if grep -q "not part of a Kubernetes cluster" <<< "$k8s_status"; then
+              break
+          fi
+          sleep 10
+      done
+      if grep -q "not part of a Kubernetes cluster" <<< "$k8s_status"; then
+          # With --file, k8s bootstrap does not enable its default features: enable the same ones
+          # as a plain `k8s bootstrap` (metrics-server is left unset there too)
+          cat > /tmp/k8s-bootstrap.yaml << 'EOF'
+  pod-cidr: 10.100.0.0/16
+  service-cidr: 10.152.183.0/24
+  cluster-config:
+    network:
+      enabled: true
+    dns:
+      enabled: true
+    gateway:
+      enabled: true
+    local-storage:
+      enabled: true
+  EOF
+          # Same cleanup as concierge's handleExistingContainerd(), skipped because we bootstrap
+          # first: the runner's /run/containerd fails the k8s bootstrap pre-init checks
+          if systemctl is-active --quiet containerd.service; then
+              systemctl stop containerd.service
+          fi
+          rm -rf /run/containerd
+          k8s bootstrap --file /tmp/k8s-bootstrap.yaml
+      else
+          # Already bootstrapped (or k8sd never answered): the pod CIDR may be the default one
+          echo "WARNING: k8s not bootstrapped with the custom pod CIDR: $k8s_status"
+      fi
+  fi
+
   concierge prepare -c "tests/spread/concierge-$SUBSTRATE.yaml" --trace
 
   pipx install tox
