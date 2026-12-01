@@ -17,7 +17,8 @@ on:
       - '.github/workflows/sync_docs.yaml'
   schedule:
     - cron: '53 0 * * *'  # Daily at 00:53 UTC
-  # Triggered on push to branch "main" by .github/workflows/release.yaml
+  workflow_dispatch:
+  # Triggered on push to branch "16/edge" by .github/workflows/release.yaml
   workflow_call:
     secrets:
       AWS_ACCESS_KEY:
@@ -115,5 +116,6 @@ jobs:
       UBUNTU_PRO_TOKEN: ${{ secrets.UBUNTU_PRO_TOKEN }}
       LANDSCAPE_ACCOUNT_NAME: ${{ secrets.LANDSCAPE_ACCOUNT_NAME }}
       LANDSCAPE_REGISTRATION_KEY: ${{ secrets.LANDSCAPE_REGISTRATION_KEY }}
-    permissions: {}
+    permissions:
+      contents: write  # Needed for Allure Report
     cache-mode: none
