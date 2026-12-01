@@ -49,7 +49,6 @@ jobs:
   lint:
     name: Lint | ${{ matrix.path }}
     strategy:
-      fail-fast: false
       matrix:
         path:
           - kubernetes
@@ -74,7 +73,6 @@ jobs:
   unit-test:
     name: Unit test charm | ${{ matrix.path }}
     strategy:
-      fail-fast: false
       matrix:
         path:
           - kubernetes
@@ -99,7 +97,6 @@ jobs:
   terraform-test:
     name: Lint & unit test terraform module | ${{ matrix.path }}
     strategy:
-      fail-fast: false
       matrix:
         path:
           - kubernetes
@@ -129,7 +126,6 @@ jobs:
   alert-test:
     name: Test Prometheus Alert Rules | ${{ matrix.path }}
     strategy:
-      fail-fast: false
       matrix:
         path:
           - kubernetes
@@ -155,7 +151,6 @@ jobs:
   build:
     name: Build charm | ${{ matrix.path }}
     strategy:
-      fail-fast: false
       matrix:
         path:
           - kubernetes
