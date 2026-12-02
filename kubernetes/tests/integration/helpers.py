@@ -282,6 +282,7 @@ async def deploy_and_relate_application_with_postgresql(
     status: str = "blocked",
     base: str = CHARM_BASE,
     revision: int | None = None,
+    series: str | None = None,
 ) -> int:
     """Helper function to deploy and relate application with PostgreSQL.
 
@@ -296,6 +297,8 @@ async def deploy_and_relate_application_with_postgresql(
         status: The status to wait for in the application (default: blocked).
         base: The base of the charm to deploy
         revision: The revision of the charm to deploy (default: latest in the channel).
+        series: The series of the charm to deploy. Juju 2 needs it to deploy a
+            pinned revision, as python-libjuju 2 ignores `base` there.
 
     Returns:
         the id of the created relation.
@@ -308,6 +311,7 @@ async def deploy_and_relate_application_with_postgresql(
         num_units=number_of_units,
         base=base,
         revision=revision,
+        series=series,
     )
     await ops_test.model.wait_for_idle(
         apps=[application_name],
