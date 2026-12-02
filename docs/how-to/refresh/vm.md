@@ -40,35 +40,39 @@ These refreshes are well-tested and should be preferred.
 | Charm        | PostgreSQL | Snap     | Charm        | PostgreSQL | Snap     |                                                                                                 |
 | revision     | Version    | revision | revision     | Version    | revision |                                                                                                 |
 +==============+============+==========+==============+============+==========+=================================================================================================+
-| 843 (amd64)  | 16.9       | 201, 202 | 1218 (amd64) | 16.15      | 415, 416 | | `951, 952 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.135.0>`__    |
+| 843 (amd64)  | 16.9       | 201, 202 | 1261 (amd64) | 16.15      | 428, 427 | | `951, 952 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.135.0>`__    |
 +--------------+            |          +--------------+            |          | | `989, 990 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.165.0>`__    |
-| 844 (arm64)  |            |          | 1219 (arm64) |            |          | | `1046, 1047 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.206.0>`__  |
+| 844 (arm64)  |            |          | 1262 (arm64) |            |          | | `1046, 1047 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.206.0>`__  |
 |              |            |          |              |            |          | | `1088, 1089 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.242.0>`__  |
 |              |            |          |              |            |          | | `1157, 1158 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.299.0>`__  |
 |              |            |          |              |            |          | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
+|              |            |          |              |            |          | | `1261, 1262 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.422.0>`__  |
 +--------------+------------+----------+--------------+------------+----------+-------------------------------------------------------------------------------------------------+
-| 952 (amd64)  | 16.10      | 239, 240 | 1218 (amd64) | 16.15      | 415, 416 | | `989, 990 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.165.0>`__    |
+| 952 (amd64)  | 16.10      | 239, 240 | 1261 (amd64) | 16.15      | 428, 427 | | `989, 990 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.165.0>`__    |
 +--------------+            |          +--------------+            |          | | `1046, 1047 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.206.0>`__  |
-| 951 (arm64)  |            |          | 1219 (arm64) |            |          | | `1088, 1089 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.242.0>`__  |
+| 951 (arm64)  |            |          | 1262 (arm64) |            |          | | `1088, 1089 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.242.0>`__  |
 |              |            |          |              |            |          | | `1157, 1158 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.299.0>`__  |
 |              |            |          |              |            |          | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
+|              |            |          |              |            |          | | `1261, 1262 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.422.0>`__  |
 +--------------+------------+----------+--------------+------------+----------+-------------------------------------------------------------------------------------------------+
-| 990 (amd64)  | 16.11      | 242, 244 | 1218 (amd64) | 16.15      | 415, 416 | | `1046, 1047 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.206.0>`__  |
+| 990 (amd64)  | 16.11      | 242, 244 | 1261 (amd64) | 16.15      | 428, 427 | | `1046, 1047 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.206.0>`__  |
 +--------------+            |          +--------------+            |          | | `1088, 1089 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.242.0>`__  |
-| 989 (arm64)  |            |          | 1219 (arm64) |            |          | | `1157, 1158 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.299.0>`__  |
+| 989 (arm64)  |            |          | 1262 (arm64) |            |          | | `1157, 1158 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.299.0>`__  |
 |              |            |          |              |            |          | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
+|              |            |          |              |            |          | | `1261, 1262 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.422.0>`__  |
 +--------------+------------+----------+--------------+------------+----------+-------------------------------------------------------------------------------------------------+
-| 1047 (amd64) | 16.11      | 242, 244 | 1218 (amd64) | 16.15      | 415, 416 | | `1088, 1089 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.242.0>`__  |
+| 1047 (amd64) | 16.11      | 242, 244 | 1261 (amd64) | 16.15      | 428, 427 | | `1088, 1089 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.242.0>`__  |
 +--------------+            |          +--------------+            |          | | `1157, 1158 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.299.0>`__  |
-| 1046 (arm64) |            |          | 1219 (arm64) |            |          | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
+| 1046 (arm64) |            |          | 1262 (arm64) |            |          | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
+|              |            |          |              |            |          | | `1261, 1262 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.422.0>`__  |
 +--------------+------------+----------+--------------+------------+----------+-------------------------------------------------------------------------------------------------+
-| 1089 (amd64) | 16.13      | 282, 283 | 1218 (amd64) | 16.15      | 415, 416 | | `1157, 1158 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.299.0>`__  |
+| 1089 (amd64) | 16.13      | 282, 283 | 1261 (amd64) | 16.15      | 428, 427 | | `1157, 1158 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.299.0>`__  |
 +--------------+            |          +--------------+            |          | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
-| 1088 (arm64) |            |          | 1219 (arm64) |            |          |                                                                                                 |
+| 1088 (arm64) |            |          | 1262 (arm64) |            |          | | `1261, 1262 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.422.0>`__  |
 +--------------+------------+----------+--------------+------------+----------+-------------------------------------------------------------------------------------------------+
-| 1158 (amd64) | 16.14      | 365, 366 | 1218 (amd64) | 16.15      | 415, 416 | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
-+--------------+            |          +--------------+            |          |                                                                                                 |
-| 1157 (arm64) |            |          | 1219 (arm64) |            |          |                                                                                                 |
+| 1158 (amd64) | 16.14      | 365, 366 | 1261 (amd64) | 16.15      | 428, 427 | | `1218, 1219 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.374.0>`__  |
++--------------+            |          +--------------+            |          | | `1261, 1262 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.422.0>`__  |
+| 1157 (arm64) |            |          | 1262 (arm64) |            |          |                                                                                                 |
 +--------------+------------+----------+--------------+------------+----------+-------------------------------------------------------------------------------------------------+
 | 1218 (amd64) | 16.15      | 415, 416 | 1261 (amd64) | 16.15      | 428, 427 | | `1261, 1262 <https://github.com/canonical/postgresql-operator/releases/tag/v16%2F1.422.0>`__  |
 +--------------+            |          +--------------+            |          |                                                                                                 |
