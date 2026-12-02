@@ -1,0 +1,61 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=10s
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing /root/snap/juju/common/tmp0lnzuelm/_temp.charm postgresql-k8s --base ubuntu@24.04 --config profile=testing --resource postgresql-image=ghcr.io/canonical/charmed-postgresql@sha256:83ebc9cfe2e4468da268ebef589cb32cf824228a897d09b4c16246ea97b7ef3d --trust
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing data-integrator --base ubuntu@24.04
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing data-integrator database-name=data_integrator
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing data-integrator postgresql-k8s
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator/0] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-k8s] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-k8s/0] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator/0] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator/0] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator] status changed: maintenance (installing charm software) -> blocked (Please relate the data-integrator with the desired product)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator/0] status changed: maintenance (installing charm software) -> blocked (Please relate the data-integrator with the desired product)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s] status changed: maintenance (installing charm software) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: maintenance (installing charm software) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: active () -> waiting (awaiting for cluster to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: waiting (awaiting for cluster to start) -> waiting (awaiting for primary endpoint to be ready)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s] status changed: active () -> waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s] status changed: waiting (installing agent) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: waiting (awaiting for primary endpoint to be ready) -> waiting (Updating extensions)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: waiting (Updating extensions) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator] status changed: blocked (Please relate the data-integrator with the desired product) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator/0] status changed: blocked (Please relate the data-integrator with the desired product) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-k8s/0] status changed: active () -> active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://e8c7b65f-6fe1-4911-80e3-c010a1ed482f/mh80upihvdav2llk51ag --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator/0 --format json
+[32mINFO    [0m httpx2:_client.py:1085 HTTP Request: GET https://127.0.0.1:6443/api/v1/namespaces/testing/services/postgresql-k8s-primary "HTTP/1.1 200 OK"
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju remove-relation --model testing postgresql-k8s:database data-integrator:postgresql
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing data-integrator database-name=data_integrator extra-user-roles=
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-k8s] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-k8s/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator] status changed: active () -> blocked (Please relate the data-integrator with the desired product)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator/0] status changed: active () -> blocked (Please relate the data-integrator with the desired product)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing data-integrator postgresql-k8s
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator] status: blocked (Please relate the data-integrator with the desired product)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator/0] status: blocked (Please relate the data-integrator with the desired product)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-k8s] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-k8s/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator] status changed: blocked (Please relate the data-integrator with the desired product) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [data-integrator/0] status changed: blocked (Please relate the data-integrator with the desired product) -> active ()
+[32mINFO    [0m tests.integration.charm.new_relations.test_relations_coherence:test_relations_coherence.py:107 connecting to the following database: data_integrator
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://e8c7b65f-6fe1-4911-80e3-c010a1ed482f/l6vpemrb43c0maq0mkrg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator/0 --format json
+[32mINFO    [0m httpx2:_client.py:1085 HTTP Request: GET https://127.0.0.1:6443/api/v1/namespaces/testing/services/postgresql-k8s-primary "HTTP/1.1 200 OK"
+[32mINFO    [0m tests.integration.charm.new_relations.test_relations_coherence:test_relations_coherence.py:107 connecting to the following database: postgres
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://e8c7b65f-6fe1-4911-80e3-c010a1ed482f/l6vpemrb43c0maq0mkrg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator/0 --format json
+[32mINFO    [0m httpx2:_client.py:1085 HTTP Request: GET https://127.0.0.1:6443/api/v1/namespaces/testing/services/postgresql-k8s-primary "HTTP/1.1 200 OK"
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=5m
