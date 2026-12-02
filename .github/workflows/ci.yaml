@@ -80,6 +80,28 @@ jobs:
     permissions: {}
     cache-mode: none
 
+  terraform-test:
+    name: Lint & unit test terraform modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Terraform
+        run: sudo snap install terraform --classic
+      - name: Install tox & uv
+        run: |
+          pipx install tox
+          sudo snap install astral-uv --classic
+      - name: Terraform lint (fmt/init/validate)
+        run: tox run -e lint-terraform
+      - name: Module & constraint-composition tests
+        run: tox run -e terraform
+    permissions: {}
+    cache-mode: none
+
   build:
     # The test charms install the library from the repository root (pyproject.toml path
     # dependency); build_charm.yaml packs with charmcraft monorepo support to make it available
@@ -104,6 +126,7 @@ jobs:
       - lint-workflows
       - lint
       - unit-test
+      - terraform-test
       - build
     uses: $/.github/workflows/integration_test.yaml
     with:
