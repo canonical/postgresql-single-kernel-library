@@ -1,0 +1,7 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/m2sg471h48qfjgida11g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/m2sg471h48qfjgida11g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json

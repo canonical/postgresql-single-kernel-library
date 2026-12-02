@@ -1,0 +1,38 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing postgresql-test-app another-application --base ubuntu@24.04 --channel latest/edge
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing another-application:database database
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-application] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-application/0] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-database] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-database/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-database/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [database] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [database/0] status: active (Primary (read-only))
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [database/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/0] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/1] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [database/0] status changed: active (Primary (read-only)) -> active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [another-application] status changed: waiting (waiting for machine) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [another-application/0] status changed: waiting (waiting for machine) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [another-application] status changed: maintenance (installing charm software) -> blocked (No database integration available)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [another-application/0] status changed: maintenance (installing charm software) -> blocked (No database integration available)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [another-application] status changed: blocked (No database integration available) -> active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [another-application/0] status changed: blocked (No database integration available) -> active (received database credentials of the first database)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/m2sg471h48qfjgida11g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing another-application/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/ltvr227t692qm0hokq5g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing another-application/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/m2sg471h48qfjgida11g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/m2sg471h48qfjgida11g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing another-application/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/ltvr227t692qm0hokq5g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing another-application/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing another-application/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://ac3150e6-0cc7-41dd-822b-54cafbefece8/ltvr227t692qm0hokq5g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing another-application/0 --format json

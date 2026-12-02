@@ -1,0 +1,35 @@
+[32mINFO    [0m tests.integration.charm.test_backups_gcp:test_backups_gcp.py:199 configuring S3 integrator for an invalid cloud
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing s3-integrator endpoint=endpoint bucket=bucket path=path region=region
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json s3-integrator/0 sync-s3-credentials --params /root/snap/juju/common/tmplj5cwzc0
+[32mINFO    [0m tests.integration.charm.test_backups_gcp:test_backups_gcp.py:214 waiting for the database charm to become blocked
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql/0] status: blocked (the S3 repository has backups from another cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [new-postgresql/0] status changed: blocked (the S3 repository has backups from another cluster) -> blocked (failed to access/create the bucket, check your S3 settings)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql/0] status: blocked (failed to access/create the bucket, check your S3 settings)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator/0] status: active ()
+[32mINFO    [0m tests.integration.charm.test_backups_gcp:test_backups_gcp.py:224 configuring S3 integrator for a valid cloud, but with the path of another cluster repository
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing s3-integrator endpoint=https://storage.googleapis.com bucket=data-charms-testing path=/postgresql-k8s/6026f18c-edf2-11f1-8289-7ced8d1e6150 region=us-east-1
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json s3-integrator/0 sync-s3-credentials --params /root/snap/juju/common/tmp2ixbvlh4
+[32mINFO    [0m tests.integration.charm.test_backups_gcp:test_backups_gcp.py:229 waiting for the database charm to become blocked
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql/0] status: blocked (failed to access/create the bucket, check your S3 settings)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql/0] status: blocked (failed to access/create the bucket, check your S3 settings)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [new-postgresql/0] status changed: blocked (failed to access/create the bucket, check your S3 settings) -> blocked (the S3 repository has backups from another cluster)
+[32mINFO    [0m tests.integration.charm.test_backups_gcp:test_backups_gcp.py:240 configuring S3 integrator for a valid cloud
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing s3-integrator endpoint=https://storage.googleapis.com bucket=data-charms-testing path=/postgresql/e4a1d380-edf5-11f1-a0a0-7ced8d1e6150 region=us-east-1
+[32mINFO    [0m tests.integration.charm.test_backups_gcp:test_backups_gcp.py:244 waiting for the database charm to become active
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [new-postgresql/0] status: blocked (the S3 repository has backups from another cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [s3-integrator/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [new-postgresql/0] status changed: blocked (the S3 repository has backups from another cluster) -> maintenance (initialising stanza)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [new-postgresql/0] status changed: maintenance (initialising stanza) -> active (Primary)
