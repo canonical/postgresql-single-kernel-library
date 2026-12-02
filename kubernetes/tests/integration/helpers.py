@@ -281,6 +281,7 @@ async def deploy_and_relate_application_with_postgresql(
     relation: str = "db",
     status: str = "blocked",
     base: str = CHARM_BASE,
+    revision: int | None = None,
 ) -> int:
     """Helper function to deploy and relate application with PostgreSQL.
 
@@ -294,6 +295,7 @@ async def deploy_and_relate_application_with_postgresql(
             the application to.
         status: The status to wait for in the application (default: blocked).
         base: The base of the charm to deploy
+        revision: The revision of the charm to deploy (default: latest in the channel).
 
     Returns:
         the id of the created relation.
@@ -305,6 +307,7 @@ async def deploy_and_relate_application_with_postgresql(
         application_name=application_name,
         num_units=number_of_units,
         base=base,
+        revision=revision,
     )
     await ops_test.model.wait_for_idle(
         apps=[application_name],
