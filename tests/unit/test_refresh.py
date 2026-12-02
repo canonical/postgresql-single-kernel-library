@@ -1034,11 +1034,27 @@ def test_reconcile_exits_early_when_patroni_has_not_started(refresh_manager, cha
 def test_reconcile_exits_early_when_primary_endpoint_not_ready(refresh_manager, charm):
     charm.patroni_manager.member_started = True
     charm.unit.is_leader.return_value = True
+    charm.async_replication.get_primary_cluster.return_value = None
     charm.patroni_manager.primary_endpoint_ready = False
 
     refresh_manager.reconcile()
 
     assert charm.unit.status == MaintenanceStatus("starting services")
+
+
+def test_reconcile_ignores_primary_endpoint_on_standby_cluster(refresh_manager, charm):
+    charm.patroni_manager.member_started = True
+    charm.unit.is_leader.return_value = True
+    charm.async_replication.get_primary_cluster.return_value = MagicMock()
+    charm.patroni_manager.primary_endpoint_ready = False
+    charm.unit.name = "postgresql/0"
+    charm.patroni_manager.cluster_members = {"postgresql-0"}
+    charm.patroni_manager.is_replication_healthy.return_value = True
+
+    refresh_manager.reconcile()
+
+    assert refresh_manager.refresh.next_unit_allowed_to_refresh is True
+    assert charm.unit.status == ActiveStatus()
 
 
 def test_reconcile_blocks_when_retries_exhausted(refresh_manager, charm):
