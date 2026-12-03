@@ -915,11 +915,12 @@ def test_promote_unit_scope_switches_over(handler):
         patch.object(
             type(handler.patroni_manager),
             "get_running_cluster_members",
-            side_effect=lambda: calls.append("members") or next(running_members),
+            side_effect=lambda *a, **k: calls.append("members") or next(running_members),
         ),
         patch.object(
             PostgreSQLApplication, "planned_units", new_callable=PropertyMock, return_value=3
         ),
+        patch("single_kernel_postgresql.events.postgresql.stop_after_delay", stop_after_attempt),
         patch("tenacity.nap.time.sleep"),
     ):
         event = Mock(params={"scope": "unit"})
@@ -927,7 +928,7 @@ def test_promote_unit_scope_switches_over(handler):
     # Waited for (no wait=False): the roles must be final before they are reported.
     switchover.assert_called_once_with(handler.state.model.unit.name)
     # The label is computed only once the demoted primary rejoined (third poll).
-    assert calls == ["switchover", "status"]
+    assert calls == ["switchover", "members", "members", "members", "status"]
     assert handler.state.peer.data.get("timestamp")
     event.fail.assert_not_called()
 
