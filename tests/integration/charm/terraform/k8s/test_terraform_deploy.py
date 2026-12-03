@@ -47,7 +47,7 @@ PROVIDER_CONSTRAINT = os.getenv("TF_PROVIDER_CONSTRAINT")
 # `local`: additionally refresh the deployed application to the locally packed charm.
 CHARM_SOURCE = os.getenv("TERRAFORM_CHARM_SOURCE") or "charmhub"
 # Storage directives for the postgresql-k8s charm: archive, data, logs, temp.
-STORAGE = '{"data"="2G","archive"="1G","logs"="1G","temp"="1G"}'
+STORAGE = '{"data"="2G","archive"="1G","logs"="1G","temp"="512M"}'
 # A string-typed postgresql-k8s config option (profile) — drives the `config` variable.
 CONFIG = '{"profile"="testing"}'
 
