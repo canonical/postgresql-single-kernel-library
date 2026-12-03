@@ -24,12 +24,18 @@ on:
 
 jobs:
   promote:
-    name: Promote charm
+    strategy:
+      matrix:
+        path:
+          - kubernetes
+          - machines
+    name: Promote charm | ${{ matrix.path }}
     uses: canonical/data-platform-workflows/.github/workflows/_promote_charm_legacy_1.yaml@v56.0.0
     with:
       track: '14'
       from-risk: ${{ inputs.from-risk }}
       to-risk: ${{ inputs.to-risk }}
+      path-to-charm-directory: ${{ matrix.path }}
     secrets:
       charmhub-token: ${{ secrets.CHARMHUB_TOKEN_PROMOTION }}
     permissions:

@@ -192,6 +192,9 @@ async def test_mattermost_db(ops_test: OpsTest) -> None:
             APPLICATION_UNITS,
             status="waiting",
             base="ubuntu@20.04",
+            # Later revisions dropped the legacy `db` relation and ubuntu@20.04
+            revision=18,
+            series="focal",
         )
         await check_database_creation(ops_test, "mattermost")
 
