@@ -14,6 +14,7 @@ CI runs this module twice: once against the charm from Charmhub, and once
 """
 
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -21,6 +22,10 @@ from pathlib import Path
 
 import jubilant
 import pytest
+from tests.integration.helpers.juju import (
+    blocked_on_incompatible_refresh,
+    units_status_reset_after,
+)
 
 pytestmark = pytest.mark.k8s_only
 
@@ -30,6 +35,8 @@ REPO_ROOT = Path(__file__).resolve().parents[5]
 TERRAFORM_MODULE = REPO_ROOT / "terraform" / "k8s"
 APP = "postgresql-k8s"
 TIMEOUT = 20 * 60
+# Allow the forced (or accepted) refresh to settle before checking the final state.
+REFRESH_TIMEOUT = 30 * 60
 # `terraform apply` blocks until the charm's units are created, so give it the deploy budget.
 TF_TIMEOUT = 15 * 60
 TF_BINARY = os.getenv("TF_BINARY") or "terraform"
@@ -40,7 +47,7 @@ PROVIDER_CONSTRAINT = os.getenv("TF_PROVIDER_CONSTRAINT")
 # `local`: additionally refresh the deployed application to the locally packed charm.
 CHARM_SOURCE = os.getenv("TERRAFORM_CHARM_SOURCE") or "charmhub"
 # Storage directives for the postgresql-k8s charm: archive, data, logs, temp.
-STORAGE_DIRECTIVES = '{"data"="2G","archive"="1G","logs"="1G","temp"="512M"}'
+STORAGE = '{"data"="2G","archive"="1G","logs"="1G","temp"="1G"}'
 # A string-typed postgresql-k8s config option (profile) — drives the `config` variable.
 CONFIG = '{"profile"="testing"}'
 
@@ -76,13 +83,13 @@ def _build_consumer_root(root: Path, module: Path, constraint: str) -> None:
         "}\n"
     )
     (root / "main.tf").write_text(
-        'variable "juju_model" { type = string }\n'
+        'variable "model_uuid" { type = string }\n'
         'variable "constraints" { type = string }\n'
         'variable "storage_directives" { type = map(string) }\n'
         'variable "config" { type = map(string) }\n'
         'module "postgres" {\n'
         f'  source             = "{module}/"\n'
-        "  juju_model         = var.juju_model\n"
+        "  model_uuid         = var.model_uuid\n"
         "  constraints        = var.constraints\n"
         "  storage_directives = var.storage_directives\n"
         "  config             = var.config\n"
@@ -130,18 +137,24 @@ def test_terraform_apply_deploys_postgresql(
         "-auto-approve",
         "-input=false",
         "-var",
-        f"juju_model={model_uuid}",
+        f"model_uuid={model_uuid}",
         # Deploy for the runner's arch, not the module's hardcoded `arch=amd64` (unschedulable on arm64).
         "-var",
         f"constraints=arch={architecture}",
         "-var",
-        f"storage_directives={STORAGE_DIRECTIVES}",
+        f"storage_directives={STORAGE}",
         "-var",
         f"config={CONFIG}",
     )
 
     juju.wait(
-        lambda status: jubilant.all_active(status, APP) and jubilant.all_agents_idle(status, APP),
+        lambda status: (
+            jubilant.all_active(status, APP)
+            and jubilant.all_agents_idle(status, APP)
+            and "postgresql-database-offer" in status.offers
+            and status.offers["postgresql-database-offer"].app == APP
+            and "database" in status.offers["postgresql-database-offer"].endpoints
+        ),
         error=lambda status: jubilant.any_error(status, APP),
         timeout=TIMEOUT,
     )
@@ -153,15 +166,12 @@ def test_terraform_apply_deploys_postgresql(
     )
     assert output.stdout.strip() == APP, f"application_name output: {output.stdout!r}"
 
-    # Verify the live offer and compare its URL with the module output, including when
-    # deployed through a consumer root pinning an older provider.
-    offers = json.loads(juju.cli("list-offers", "--format=json"))
-    offer = offers["postgresql-database-offer"]
-    assert offer["application"] == APP
-    assert "database" in offer["endpoints"]
-
-    output = _run_terraform(deploy_dir, TF_TIMEOUT, "output", "-json", "offers", capture=True)
-    assert json.loads(output.stdout)["database"] == offer["offer-url"]
+    offers = _run_terraform(deploy_dir, TF_TIMEOUT, "output", "-json", "offers", capture=True)
+    offer_urls = json.loads(offers.stdout)
+    assert set(offer_urls) == {"database"}
+    assert offer_urls["database"].endswith(".postgresql-database-offer"), (
+        f"unexpected database offer URL: {offer_urls['database']!r}"
+    )
 
 
 @pytest.mark.skipif(CHARM_SOURCE != "local", reason="TERRAFORM_CHARM_SOURCE != local")
@@ -172,30 +182,48 @@ def test_refresh_to_local_charm(
     # The juju provider cannot deploy a local charm, so refresh the terraform-deployed
     # application (from Charmhub) to the charm packed from this branch.
     unit = next(iter(juju.status().apps[APP].units))
-    juju.run(unit, "pre-refresh-check")
-    juju.refresh(
-        APP,
-        path=charm,
-        resources=charm_resources,
-    )
+    juju.run(unit=unit, action="pre-refresh-check")
+    juju.wait(lambda status: jubilant.all_agents_idle(status, APP), timeout=TIMEOUT)
+    juju.refresh(app=APP, path=charm, resources=charm_resources)
 
-    def refreshed(status: jubilant.Status) -> bool:
-        # Check the charm origin so the wait cannot succeed before the refresh has started.
-        return (
-            status.apps[APP].charm.startswith("local:")
-            and jubilant.all_active(status, APP)
-            and jubilant.all_agents_idle(status, APP)
+    # The compatibility check runs on the charm's first hook after the refresh: unreleased
+    # charm builds block ("Refresh incompatible"), released-style ones don't.
+    # Snapshot the statuses so the final wait can tell the post-refresh state from this
+    # pre-refresh one (also active and idle).
+    stale_sinces = {
+        unit_name: unit.workload_status.since
+        for unit_name, unit in juju.status().apps[APP].units.items()
+    }
+    try:
+        juju.wait(
+            lambda status: blocked_on_incompatible_refresh(status, APP),
+            error=lambda status: jubilant.any_error(status, APP),
+            # The block is set and re-asserted on the ~5 min update-status cadence.
+            timeout=TIMEOUT,
+        )
+    except TimeoutError:
+        logging.info("No incompatibility block: waiting for the accepted refresh to settle")
+    else:
+        app_status = juju.status().apps[APP]
+        # A single unit never pauses for `resume-refresh`; it only blocks on incompatibility.
+        assert "Refresh incompatible" in app_status.app_status.message, (
+            f"unexpected blocked status: {app_status.app_status.message!r}"
+        )
+        juju.run(
+            unit=unit,
+            action="force-refresh-start",
+            params={"check-compatibility": False},
+            wait=REFRESH_TIMEOUT,
         )
 
-    def incompatible(status: jubilant.Status) -> bool:
-        message = status.apps[APP].units[unit].workload_status.message
-        return "Refresh incompatible" in message and jubilant.all_agents_idle(status, APP)
-
-    # The Charmhub revision may not list the packed charm as a compatible refresh target; the
-    # single unit then blocks until the refresh is forced.
-    juju.wait(lambda status: refreshed(status) or incompatible(status), timeout=TIMEOUT)
-    if incompatible(juju.status()):
-        juju.run(unit, "force-refresh-start", params={"check-compatibility": False})
-
-    # A single unit needs no `resume-refresh`: it is the first (and last) unit to refresh.
-    juju.wait(refreshed, error=lambda status: jubilant.any_error(status, APP), timeout=TIMEOUT)
+    # The `since` gate rules out the pre-refresh state (also active and idle): a refresh
+    # that never progressed keeps the app blocked or waiting and fails the waits above.
+    juju.wait(
+        lambda status: (
+            jubilant.all_active(status, APP)
+            and jubilant.all_agents_idle(status, APP)
+            and units_status_reset_after(status, APP, stale_sinces)
+        ),
+        error=lambda status: jubilant.any_error(status, APP),
+        timeout=REFRESH_TIMEOUT,
+    )

@@ -108,6 +108,7 @@ def test_terraform_apply_deploys_postgresql(juju: jubilant.Juju, architecture: s
             and jubilant.all_agents_idle(status, APP)
             and "postgresql-database-offer" in status.offers
             and status.offers["postgresql-database-offer"].app == APP
+            and "database" in status.offers["postgresql-database-offer"].endpoints
         ),
         error=lambda status: jubilant.any_error(status, APP),
         timeout=TIMEOUT,
