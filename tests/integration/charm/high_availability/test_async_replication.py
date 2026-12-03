@@ -9,6 +9,7 @@ from collections.abc import Generator
 import jubilant
 import pytest
 from jubilant import Juju
+from single_kernel_postgresql.config.enums import Substrates
 from tenacity import Retrying, stop_after_attempt, stop_after_delay, wait_fixed
 
 from tests.integration.charm.helpers import (
@@ -17,13 +18,13 @@ from tests.integration.charm.helpers import (
     get_db_standby_leader_unit,
 )
 from tests.integration.helpers.juju import (
+    StatusFn,
     get_app_leader,
     get_app_units,
     retry_if_cli_error,
     split_model,
     wait_for_apps_status,
 )
-from tests.integration.types import Substrate
 
 DB_APP_1 = "db1"
 DB_APP_2 = "db2"
@@ -94,7 +95,7 @@ def test_deploy(
     charm: str,
     charm_resources,
     architecture: str,
-    substrate: Substrate,
+    substrate: Substrates,
 ) -> None:
     """Simple test to ensure that the database application charms get deployed."""
     configuration = {"profile": "testing"}
@@ -110,7 +111,7 @@ def test_deploy(
         constraints=constraints,
         resources=charm_resources,
         num_units=3,
-        trust=substrate == Substrate.k8s,
+        trust=substrate == Substrates.K8S,
     )
     model_2 = Juju(model=second_model)
     model_2.deploy(
@@ -121,7 +122,7 @@ def test_deploy(
         constraints=constraints,
         resources=charm_resources,
         num_units=3,
-        trust=substrate == Substrate.k8s,
+        trust=substrate == Substrates.K8S,
     )
 
     logging.info("Deploying test application")
@@ -207,16 +208,7 @@ def test_create_replication(first_model: str, second_model: str) -> None:
     )
 
     logging.info("Waiting for the applications to settle")
-    retry_if_cli_error(
-        lambda: model_1.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_1), timeout=20 * MINUTE_SECS
-        )
-    )
-    retry_if_cli_error(
-        lambda: model_2.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_2), timeout=20 * MINUTE_SECS
-        )
-    )
+    wait_for_replication_settled(model_1, DB_APP_1, model_2, DB_APP_2)
 
 
 def test_data_replication(
@@ -226,16 +218,7 @@ def test_data_replication(
     logging.info("Testing data replication")
     model_1 = Juju(model=first_model)
     model_2 = Juju(model=second_model)
-    retry_if_cli_error(
-        lambda: model_1.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_1), timeout=20 * MINUTE_SECS
-        )
-    )
-    retry_if_cli_error(
-        lambda: model_2.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_2), timeout=20 * MINUTE_SECS
-        )
-    )
+    wait_for_replication_settled(model_1, DB_APP_1, model_2, DB_APP_2)
 
     results = get_db_max_written_values(first_model, second_model, first_model, DB_TEST_APP_1)
 
@@ -258,16 +241,7 @@ def test_standby_promotion(first_model: str, second_model: str) -> None:
     rerelate_test_app(model_2, DB_APP_2, DB_TEST_APP_2)
 
     model_1 = Juju(model=first_model)
-    retry_if_cli_error(
-        lambda: model_1.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_1), timeout=20 * MINUTE_SECS
-        )
-    )
-    retry_if_cli_error(
-        lambda: model_2.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_2), timeout=20 * MINUTE_SECS
-        )
-    )
+    wait_for_replication_settled(model_2, DB_APP_2, model_1, DB_APP_1)
 
     results = get_db_max_written_values(first_model, second_model, second_model, DB_TEST_APP_2)
     assert len(results) == 6
@@ -325,16 +299,7 @@ def test_unrelate_and_relate(first_model: str, second_model: str) -> None:
     rerelate_test_app(model_1, DB_APP_1, DB_TEST_APP_1)
 
     logging.info("Waiting for the applications to settle")
-    retry_if_cli_error(
-        lambda: model_1.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_1), timeout=20 * MINUTE_SECS
-        )
-    )
-    retry_if_cli_error(
-        lambda: model_2.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_2), timeout=20 * MINUTE_SECS
-        )
-    )
+    wait_for_replication_settled(model_1, DB_APP_1, model_2, DB_APP_2)
 
     results = get_db_max_written_values(first_model, second_model, first_model, DB_TEST_APP_1)
     assert len(results) == 6
@@ -343,7 +308,7 @@ def test_unrelate_and_relate(first_model: str, second_model: str) -> None:
 
 
 def test_failover_in_main_cluster(
-    first_model: str, second_model: str, substrate: Substrate
+    first_model: str, second_model: str, substrate: Substrates
 ) -> None:
     """Test that async replication fails over correctly."""
     model_1 = Juju(model=first_model)
@@ -353,7 +318,7 @@ def test_failover_in_main_cluster(
 
     # Machine units can be removed by name; K8s always removes the highest numbered pod.
     primary = None
-    if substrate == Substrate.vm:
+    if substrate == Substrates.VM:
         primary = get_db_primary_unit(model_1, DB_APP_1)
         retry_if_cli_error(lambda: model_1.remove_unit(primary))
     else:
@@ -385,7 +350,7 @@ def test_failover_in_main_cluster(
 
 
 def test_failover_in_standby_cluster(
-    first_model: str, second_model: str, substrate: Substrate
+    first_model: str, second_model: str, substrate: Substrates
 ) -> None:
     """Test that async replication fails over correctly."""
     model_1 = Juju(model=first_model)
@@ -395,20 +360,36 @@ def test_failover_in_standby_cluster(
 
     # Machine units can be removed by name; K8s always removes the highest numbered pod.
     standby = None
-    if substrate == Substrate.vm:
+    if substrate == Substrates.VM:
         standby = get_db_standby_leader_unit(model_2, DB_APP_2)
         retry_if_cli_error(lambda: model_2.remove_unit(standby))
     else:
         retry_if_cli_error(lambda: model_2.remove_unit(DB_APP_2, num_units=1))
 
+    # Juju can retain removed units in status after they become terminated.
+    def surviving_units(status: jubilant.Status) -> list[jubilant.statustypes.UnitStatus]:
+        return [
+            unit
+            for unit in status.apps[DB_APP_2].units.values()
+            if unit.workload_status.current != "terminated"
+        ]
+
     retry_if_cli_error(
         lambda: model_2.wait(
-            ready=lambda status: len(status.apps[DB_APP_2].units) == 2, timeout=2 * MINUTE_SECS
+            ready=lambda status: len(surviving_units(status)) == 2, timeout=2 * MINUTE_SECS
         )
     )
     retry_if_cli_error(
         lambda: model_2.wait(
-            ready=wait_for_apps_status(jubilant.all_active, DB_APP_2), timeout=10 * MINUTE_SECS
+            ready=lambda status: (
+                status.apps[DB_APP_2].app_status.current == "active"
+                and len(surviving_units(status)) == 2
+                and all(
+                    unit.workload_status.current == "active" and unit.juju_status.current == "idle"
+                    for unit in surviving_units(status)
+                )
+            ),
+            timeout=10 * MINUTE_SECS,
         )
     )
 
@@ -452,6 +433,42 @@ def test_scale_up(first_model: str, second_model: str) -> None:
     assert len(results) == 6
     assert all(results[0] == x for x in results), "Data is not consistent across units"
     assert results[0] > 1, "No data was written to the database"
+
+
+def replication_role_settled(app: str, role: str) -> StatusFn:
+    """Return a wait condition: app active and idle, with a unit reporting the cluster role.
+
+    The units of a cluster that is being (re)built as a standby are all active and
+    idle for a while in the middle of the process, before the database is restarted
+    as a standby: a wait on the status alone passes there, and the next step then
+    runs against a cluster that is not usable yet (promote-to-primary fails with
+    'Cluster not initialised yet.'). The role in the unit status message ('Primary'
+    or 'Standby', possibly followed by '(degraded)') is only set once the cluster
+    took its role.
+    """
+    return lambda status: (
+        wait_for_apps_status(jubilant.all_active, app)(status)
+        and any(
+            unit.workload_status.message.startswith(role)
+            for unit in status.apps[app].units.values()
+        )
+    )
+
+
+def wait_for_replication_settled(
+    primary_model: Juju, primary_app: str, standby_model: Juju, standby_app: str
+) -> None:
+    """Wait until both clusters took their role in the async replication."""
+    retry_if_cli_error(
+        lambda: primary_model.wait(
+            ready=replication_role_settled(primary_app, "Primary"), timeout=20 * MINUTE_SECS
+        )
+    )
+    retry_if_cli_error(
+        lambda: standby_model.wait(
+            ready=replication_role_settled(standby_app, "Standby"), timeout=20 * MINUTE_SECS
+        )
+    )
 
 
 def get_db_max_written_values(

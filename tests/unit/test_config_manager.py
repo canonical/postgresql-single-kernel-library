@@ -206,7 +206,7 @@ def test_render_patroni_yml_file(substrate, config):
                 storage_path="/var/lib/pg/data",
                 logs_storage_path="/var/lib/pg/logs",
                 pgdata_path="/var/lib/pg/data/16/main",
-                max_connections=sentinel.experimental_max_connections,
+                max_connections=100,
             )
             _render_file.assert_called_once_with(
                 substrate, "/var/lib/pg/data/patroni.yaml", sentinel.template_output, 0o644
@@ -262,7 +262,7 @@ def test_render_patroni_yml_file(substrate, config):
                 watcher_addr=None,
                 pg_cron_available=True,
                 shared_preload_libraries="timescaledb,pgaudit,set_user,pg_stat_statements,pg_cron",
-                max_connections=sentinel.experimental_max_connections,
+                max_connections=100,
             )
             _render_file.assert_called_once_with(
                 substrate,
@@ -401,7 +401,7 @@ def test_build_postgresql_parameters_merges_worker_config_and_wal_compression_de
         assert result["max_worker_processes"] == "8"
         assert result["wal_compression"] == "on"
         postgresql_client.build_postgresql_parameters.assert_called_once_with(
-            config.state.model_config, 8_000_000_000, None
+            config.state.config.model_dump(exclude_none=True), 8_000_000_000, None
         )
 
 
@@ -424,7 +424,7 @@ def test_build_postgresql_parameters_profile_limit_memory_converts_mb_to_bytes_a
         _config.return_value = _build_config(profile_limit_memory=2_000)
         config._build_postgresql_parameters(postgresql_client, 4, 16_000_000_000)
         postgresql_client.build_postgresql_parameters.assert_called_once_with(
-            config.state.model_config, 16_000_000_000, 2_000_000_000
+            config.state.config.model_dump(exclude_none=True), 16_000_000_000, 2_000_000_000
         )
 
 
@@ -757,6 +757,10 @@ def orchestrate(config, postgresql_client):
         # render_patroni_yml_file is mocked, but its kwargs are still eagerly evaluated
         # against the state — patch the accessors they read so they don't hit the Mock relation.
         patch(
+            "single_kernel_postgresql.core.state.CharmState.config",
+            new_callable=PropertyMock,
+        ) as _state_config,
+        patch(
             "single_kernel_postgresql.core.peer_relation.PostgreSQLPeer.is_connectivity_enabled",
             new_callable=PropertyMock,
             return_value=True,
@@ -796,6 +800,7 @@ def orchestrate(config, postgresql_client):
         _is_tls.return_value = False
         _hash.return_value = "newhash"
         _peer_cfg_hash.return_value = "oldhash"
+        _state_config.return_value.experimental_max_connections = None
         # patroni_manager is a Mock; member_started / ensure_slots are plain attributes here.
         config.patroni_manager.member_started = True
         config.patroni_manager.ensure_slots_controller_by_patroni.return_value = True
@@ -1253,7 +1258,9 @@ def test_extension_object_block_survives_collect_and_recompute(harness_config, h
 
         # The update-status recompute wipes the store records; the flag must
         # bring the blocked back.
-        harness.charm.status_handler._on_update_status(Mock())
+        # TODO switch back when advanced statuses are re-enabled
+        # harness.charm.status_handler._on_update_status(Mock())
+        harness.charm.postgresql_events_handler._on_update_status(Mock())
         harness.evaluate_status()
         assert harness.charm.unit.status == BlockedStatus(EXTENSION_OBJECT_MESSAGE)
 

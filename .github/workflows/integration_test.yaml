@@ -5,8 +5,8 @@ on:
         description: |
           Prefix for the test charm package GitHub artifacts
 
-          Built in ci.yaml with scripts/build_charm.sh: one artifact per substrate and
-          architecture (`<prefix>-vm-amd64`, `<prefix>-vm-arm64`, `<prefix>-k8s-amd64`, ...)
+          Built in ci.yaml with data-platform-workflows build_charm.yaml: one artifact per test
+          charm and platform (`<prefix>-tests-charms-postgresql_vm_test_charm--platform-ubuntu@24.04-amd64`, ...)
         required: true
         type: string
     secrets:
@@ -17,6 +17,12 @@ on:
       GCP_ACCESS_KEY:
         required: true
       GCP_SECRET_KEY:
+        required: true
+      UBUNTU_PRO_TOKEN:
+        required: true
+      LANDSCAPE_ACCOUNT_NAME:
+        required: true
+      LANDSCAPE_REGISTRATION_KEY:
         required: true
 
 jobs:
@@ -74,11 +80,60 @@ jobs:
                   "name_in_artifact": name_in_artifact,
                   "runner": runner,
                   "substrate": substrate,
+                  # One system/variant per substrate, as in the charm repos. The IPv6-only
+                  # task covers the same test IDs as dual-stack, with stricter assertions.
+                  "allure": runner == "ubuntu-24.04" and variant == "juju36"
+                      and task != "test_ipv6_deployment_dual.py",
               })
           output = f"jobs={json.dumps(jobs)}"
           print(output)
           with open(os.environ["GITHUB_OUTPUT"], "a") as file:
               file.write(output)
+      - name: Set up Allure collection environment
+        if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.run_attempt == '1' }}
+        run: |
+          pipx install tox
+          sudo snap install astral-uv --classic
+      - name: Generate Allure default test results
+        if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.run_attempt == '1' }}
+        run: |
+          uv run --group integration --all-extras python - <<'PY'
+          import json
+          import os
+          import pathlib
+          import subprocess
+
+          import yaml
+
+          jobs = json.loads(os.environ["VAR_JOBS"])
+          for substrate in ("vm", "k8s"):
+              modules = set()
+              for job in jobs:
+                  if job["substrate"] != substrate or not job["allure"]:
+                      continue
+                  task = pathlib.Path(job["spread_job"].split(":")[2]) / "task.yaml"
+                  config = yaml.safe_load(task.read_text())
+                  modules.add(f"tests/integration/{config['environment']['TEST_MODULE']}")
+              # --allure-default-dir only collects tests; it does not deploy anything.
+              # Match the Spread tasks and exclude tests for the other substrate.
+              subprocess.run(
+                  ["tox", "run", "-e", "integration", "--", *sorted(modules),
+                   "--substrate", substrate, "-m",
+                   "not k8s_only" if substrate == "vm" else "not vm_only",
+                   f"--allure-default-dir=allure-default-results/{substrate}"],
+                  check=True,
+              )
+          PY
+        env:
+          VAR_JOBS: ${{ steps.collect-jobs.outputs.jobs }}
+      - name: Upload Allure default results
+        # Keep unknown results for tests missing due to setup failures, timeouts or --exitfirst.
+        if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.run_attempt == '1' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-default-results-integration-test
+          path: allure-default-results/
+          if-no-files-found: error
     outputs:
       jobs: ${{ steps.collect-jobs.outputs.jobs }}
     permissions: {}
@@ -93,7 +148,7 @@ jobs:
     needs:
       - collect-integration-tests
     runs-on: ${{ matrix.job.runner }}
-    timeout-minutes: 232  # Sum of steps `timeout-minutes` + 5
+    timeout-minutes: 235  # Sum of steps `timeout-minutes` + 5
     environment:
       name: integration-test
       deployment: false
@@ -137,6 +192,8 @@ jobs:
       - name: Set up environment
         timeout-minutes: 15
         run: |
+          # pytest-operator's ops_test fixture requires charmcraft on PATH
+          sudo snap install charmcraft --classic
           sudo snap install go --classic
           go install github.com/canonical/spread/cmd/spread@latest
       - name: Download packed test charm
@@ -144,10 +201,12 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           # All architectures: test_wrong_arch.py deploys the charm of the other architecture
-          pattern: ${{ inputs.artifact-prefix }}-${{ matrix.job.substrate }}-*
+          pattern: ${{ inputs.artifact-prefix }}-tests-charms-postgresql_${{ matrix.job.substrate }}_test_charm--platform-*
           merge-multiple: true
-          # Where the `charm` fixture (tests/integration/charm/conftest.py) looks for it
-          path: tests/charms/postgresql_${{ matrix.job.substrate }}_test_charm/
+          # The artifacts keep the path from the repository root, so the charms land in
+          # tests/charms/postgresql_<substrate>_test_charm/, where the `charm` fixture
+          # (tests/integration/charm/conftest.py) looks for them
+          path: .
       - name: Run spread job
         timeout-minutes: 180
         id: spread
@@ -160,7 +219,19 @@ jobs:
           AWS_SECRET_KEY: ${{ secrets.AWS_SECRET_KEY }}
           GCP_ACCESS_KEY: ${{ secrets.GCP_ACCESS_KEY }}
           GCP_SECRET_KEY: ${{ secrets.GCP_SECRET_KEY }}
+          UBUNTU_PRO_TOKEN: ${{ secrets.UBUNTU_PRO_TOKEN }}
+          LANDSCAPE_ACCOUNT_NAME: ${{ secrets.LANDSCAPE_ACCOUNT_NAME }}
+          LANDSCAPE_REGISTRATION_KEY: ${{ secrets.LANDSCAPE_REGISTRATION_KEY }}
           VAR_SPREAD_JOB: ${{ matrix.job.spread_job }}
+      - name: Upload Allure results
+        timeout-minutes: 3
+        # Only one system/variant per substrate to avoid treating matrix jobs as retries.
+        if: ${{ (success() || (failure() && steps.spread.outcome == 'failure')) && matrix.job.allure && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.run_attempt == '1' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-integration-test-${{ matrix.job.substrate }}-${{ matrix.job.name_in_artifact }}
+          path: artifacts/${{ matrix.job.spread_job }}/allure-results/
+          if-no-files-found: error
       - timeout-minutes: 1
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
         run: snap list
@@ -169,34 +240,74 @@ jobs:
         if: ${{ matrix.job.substrate == 'vm' && (success() || (failure() && steps.spread.outcome == 'failure')) }}
         # sudo needed since spread runs scripts as root
         run: sudo lxc image list
-      - name: Select model
+      - name: List models
         timeout-minutes: 1
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
-        id: juju-switch
+        # One step per command below; each one runs for every Juju model (e.g. "testing" and the
+        # "testing-other" model of the async replication tests, kept on CI by
+        # PYTEST_ADDOPTS=--keep-models in spread.yaml), with one collapsible group per model or unit.
+        # The output is also saved to ~/logs/ for the artifact. sudo needed since spread runs scripts as root
         run: |
-          # sudo needed since spread runs scripts as root
-          # "testing" is default model created by concierge
-          sudo juju switch testing
           mkdir ~/logs/
+          sudo juju models
       - name: juju status
-        timeout-minutes: 1
+        timeout-minutes: 2
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
-        run: |
-          if [ "${VAR_SUBSTRATE}" = vm ]; then
-            sudo juju status --color --relations --storage | tee ~/logs/juju-status.txt
-          else
-            sudo juju status --color --relations | tee ~/logs/juju-status.txt
-          fi
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" status
         env:
           VAR_SUBSTRATE: ${{ matrix.job.substrate }}
       - name: juju debug-log
-        timeout-minutes: 3
+        timeout-minutes: 5
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
-        run: sudo juju debug-log --color --replay --no-tail | tee ~/logs/juju-debug-log.txt
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" debug-log
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
       - name: jhack tail
-        timeout-minutes: 3
+        timeout-minutes: 5
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
-        run: sudo jhack tail --printer raw --replay --no-watch | tee ~/logs/jhack-tail.txt
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" jhack
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
+      - name: juju show-status-log
+        timeout-minutes: 5
+        if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" status-log
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
+      - name: Patroni and PostgreSQL logs
+        timeout-minutes: 10
+        if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" workload-logs
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
+      - name: k8s pods and events
+        timeout-minutes: 2
+        if: ${{ (success() || (failure() && steps.spread.outcome == 'failure')) && matrix.job.substrate == 'k8s' }}
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" k8s-cluster
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
+      - name: k8s describe pods
+        timeout-minutes: 3
+        if: ${{ (success() || (failure() && steps.spread.outcome == 'failure')) && matrix.job.substrate == 'k8s' }}
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" k8s-describe
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
+      - name: k8s pod logs
+        timeout-minutes: 10
+        if: ${{ (success() || (failure() && steps.spread.outcome == 'failure')) && matrix.job.substrate == 'k8s' }}
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" k8s-pod-logs
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
+      - name: Cilium status
+        timeout-minutes: 3
+        if: ${{ (success() || (failure() && steps.spread.outcome == 'failure')) && matrix.job.substrate == 'k8s' }}
+        run: sudo tests/spread/collect_logs.sh ~/logs "${VAR_SUBSTRATE}" cilium
+        env:
+          VAR_SUBSTRATE: ${{ matrix.job.substrate }}
+      - name: Fix logs ownership
+        timeout-minutes: 1
+        if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
+        run: sudo chown -R "$(id -u):$(id -g)" ~/logs
       - name: Upload logs
         timeout-minutes: 5
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
@@ -210,4 +321,189 @@ jobs:
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
         run: df --human-readable
     permissions: {}
+    cache-mode: none
+
+  allure-report:
+    name: Publish Allure report | ${{ matrix.substrate }}
+    if: ${{ !cancelled() && needs.collect-integration-tests.result == 'success' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.run_attempt == '1' }}
+    strategy:
+      fail-fast: false
+      # Both reports update the same Pages branch: finish one before checking out the other.
+      max-parallel: 1
+      matrix:
+        substrate:
+          - vm
+          - k8s
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    needs:
+      - collect-integration-tests
+      - integration-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Parse branch name
+        id: branch
+        shell: python
+        run: |
+          import os
+
+          if not os.environ["VAR_REF"].startswith("refs/heads/"):
+              raise Exception("Allure Report generation requires a branch")
+          output = f"branch={os.environ['VAR_REF_NAME'].replace('/', '_')}"
+          print(output)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as file:
+              file.write(output)
+        env:
+          VAR_REF: ${{ github.ref }}
+          VAR_REF_NAME: ${{ github.ref_name }}
+      - name: Download Allure
+        # https://allurereport.org/docs/install-for-linux/#install-from-a-deb-package
+        run: gh release download --repo allure-framework/allure2 --pattern 'allure_*.deb'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install Allure
+        run: |
+          sudo apt-get update
+          sudo apt-get install ./allure_*.deb -y
+      # Before the first run, create an orphan gh-pages-beta branch with .nojekyll
+      # and configure GitHub Pages to publish from that branch's root, as in the charm repos.
+      - name: Checkout GitHub pages branch
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+          ref: gh-pages-beta
+          path: repo/
+      - name: Download default test results
+        uses: actions/download-artifact@v8
+        with:
+          path: allure-default-results/
+          name: allure-default-results-integration-test
+      - name: Download test results
+        uses: actions/download-artifact@v8
+        with:
+          path: allure-results/
+          pattern: allure-results-integration-test-${{ matrix.substrate }}-*
+          merge-multiple: true
+      - name: Combine Allure default results & actual results
+        # Prefer actual results; keep unknown defaults for tests that did not finish/run.
+        shell: python
+        run: |
+          import json
+          import os
+          import pathlib
+
+          actual_results = pathlib.Path("allure-results")
+          default_results = pathlib.Path("allure-default-results") / os.environ["VAR_SUBSTRATE"]
+          actual_results.mkdir(exist_ok=True)
+          # historyId includes pytest parameters, unlike testCaseId.
+          actual_ids = {
+              json.loads(path.read_text())["historyId"]
+              for path in actual_results.glob("*-result.json")
+          }
+          for path in default_results.glob("*-result.json"):
+              if json.loads(path.read_text())["historyId"] not in actual_ids:
+                  path.rename(actual_results / path.name)
+        env:
+          VAR_SUBSTRATE: ${{ matrix.substrate }}
+      - name: Load test report history
+        run: |
+          mkdir -p repo/"${VAR_BRANCH}"/"${VAR_SUBSTRATE}"/
+          if [[ -d repo/"${VAR_BRANCH}"/"${VAR_SUBSTRATE}"/_latest/history/ ]]; then
+            echo 'Loading history'
+            cp -r repo/"${VAR_BRANCH}"/"${VAR_SUBSTRATE}"/_latest/history/ allure-results/
+          fi
+        env:
+          VAR_BRANCH: ${{ steps.branch.outputs.branch }}
+          VAR_SUBSTRATE: ${{ matrix.substrate }}
+      - name: Create executor.json
+        shell: python
+        run: |
+          import json
+          import os
+
+          data = {
+              "name": "GitHub Actions",
+              "type": "github",
+              "buildOrder": os.environ["VAR_RUN_NUMBER"],
+              "buildName": f"Run {os.environ['VAR_RUN_ID']} | {os.environ['VAR_SUBSTRATE']}",
+              "buildUrl": f"https://github.com/{os.environ['VAR_REPOSITORY']}/actions/runs/{os.environ['VAR_RUN_ID']}",
+              "reportUrl": f"../{os.environ['VAR_RUN_NUMBER']}/",
+          }
+          with open("allure-results/executor.json", "w") as file:
+              json.dump(data, file)
+        env:
+          VAR_RUN_NUMBER: ${{ github.run_number }}
+          VAR_RUN_ID: ${{ github.run_id }}
+          VAR_REPOSITORY: ${{ github.repository }}
+          VAR_SUBSTRATE: ${{ matrix.substrate }}
+      - name: Generate Allure report
+        run: allure generate
+      - name: Create top-level index.html
+        shell: python
+        run: |
+          import html
+          import pathlib
+          import urllib.parse
+
+          repo = pathlib.Path("repo")
+          branches = "\n".join(
+              f'<li><a href="{urllib.parse.quote(path.name, safe="")}/">{html.escape(path.name)}</a></li>'
+              for path in sorted(repo.iterdir())
+              if path.is_dir() and not path.name.startswith(".")
+          )
+          (repo / "index.html").write_text(
+              '<!DOCTYPE html>\n<meta charset="utf-8">\n'
+              '<style>ul { font-size: 2rem; }</style>\n'
+              f'<ul>{branches}</ul>\n'
+          )
+      - name: Create branch index.html
+        shell: python
+        run: |
+          import os
+          import pathlib
+
+          path = pathlib.Path("repo") / os.environ["VAR_BRANCH"] / "index.html"
+          path.write_text(
+              '<!DOCTYPE html>\n<meta charset="utf-8">\n'
+              '<style>ul { font-size: 2rem; }</style>\n'
+              '<ul><li><a href="vm/">VM</a></li><li><a href="k8s/">K8s</a></li></ul>\n'
+          )
+        env:
+          VAR_BRANCH: ${{ steps.branch.outputs.branch }}
+      - name: Create substrate index.html
+        shell: python
+        run: |
+          import os
+          import pathlib
+
+          path = pathlib.Path("repo") / os.environ["VAR_BRANCH"] / os.environ["VAR_SUBSTRATE"] / "index.html"
+          path.write_text(
+              '<!DOCTYPE html>\n<meta charset="utf-8">\n'
+              '<meta http-equiv="cache-control" content="no-cache">\n'
+              f'<meta http-equiv="refresh" content="0; url={os.environ["VAR_RUN_NUMBER"]}">\n'
+          )
+        env:
+          VAR_RUN_NUMBER: ${{ github.run_number }}
+          VAR_BRANCH: ${{ steps.branch.outputs.branch }}
+          VAR_SUBSTRATE: ${{ matrix.substrate }}
+      - name: Update GitHub pages branch
+        working-directory: repo/${{ steps.branch.outputs.branch }}/${{ matrix.substrate }}/
+        run: |
+          mkdir "${VAR_RUN_NUMBER}"
+          rm -f _latest
+          ln -s "${VAR_RUN_NUMBER}" _latest
+          cp -r ../../../allure-report/. _latest/
+          git add ../..
+          git config user.name "GitHub Actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Allure report ${VAR_RUN_NUMBER} | ${VAR_SUBSTRATE}"
+          # Uses token set in checkout step
+          git push origin gh-pages-beta
+        env:
+          VAR_RUN_NUMBER: ${{ github.run_number }}
+          VAR_SUBSTRATE: ${{ matrix.substrate }}
+    permissions:
+      contents: write  # Needed for Allure Report
     cache-mode: none

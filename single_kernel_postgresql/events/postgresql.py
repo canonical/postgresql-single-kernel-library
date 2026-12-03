@@ -596,6 +596,28 @@ class PostgreSQLEventsHandler(Object):
             logger.debug("Early exit on_start: Unit blocked")
             return False
 
+        already_member = (
+            self.state.substrate == Substrates.VM
+            and self.state.unit_ip in self.state.application.members_ips
+        ) or (
+            self.state.substrate == Substrates.K8S
+            and self.state.endpoint in self.state.application.endpoints
+        )
+        if (
+            (primary_cluster := self.async_replication_manager.get_primary_cluster())
+            and self.state.model.app != primary_cluster
+            and self.state.peer_relation
+            and already_member
+            and self.state.peer_relation.data[self.state.model.unit].get(
+                "unit-promoted-cluster-counter"
+            )
+            != self.async_replication_manager.get_highest_promoted_cluster_counter_value()
+        ):
+            logger.info(
+                "Early exit on_start: Cluster replication switch detected. Waiting for replication to start"
+            )
+            return False
+
         return True
 
     def _on_start(self, event: StartEvent) -> None:
@@ -996,8 +1018,15 @@ class PostgreSQLEventsHandler(Object):
         self._check_pgdata_storage_size()
 
         unit_status = self.state.peer.unit.status
+
         if (
-            isinstance(unit_status, BlockedStatus) and unit_status.message not in S3_BLOCK_MESSAGES
+            isinstance(unit_status, BlockedStatus)
+            and unit_status.message not in S3_BLOCK_MESSAGES
+            and self.state.peer.unit.status.message != LOGICAL_REPLICATION_VALIDATION_ERROR_STATUS
+            and self.state.peer.unit.status.message
+            != self.state.application.data.get("logical-replication-validation-status-message")
+            and self.state.peer.unit.status.message
+            != self.state.application.data.get("logical-replication-last-block-message")
         ) or (
             isinstance(unit_status, WaitingStatus)
             and not self.state.application.is_cluster_restoring_backup
@@ -1338,11 +1367,25 @@ class PostgreSQLEventsHandler(Object):
             event.fail("Suprerfluous force flag with unit scope")
             return
         try:
-            self.patroni_manager.switchover(self.state.model.unit.name, wait=False)
+            self.patroni_manager.switchover(self.state.model.unit.name)
         except SwitchoverNotSyncError:
             event.fail("Unit is not sync standby")
+            return
         except SwitchoverFailedError:
             event.fail("Switchover failed or timed out, check the logs for details")
+            return
+        try:
+            for attempt in Retrying(stop=stop_after_delay(60), wait=wait_fixed(3)):
+                with attempt:
+                    if (
+                        len(self.patroni_manager.get_running_cluster_members())
+                        < self.state.application.planned_units
+                    ):
+                        raise SwitchoverFailedError("demoted primary has not rejoined yet")
+        except RetryError:
+            logger.warning("Not all members are running after the switchover")
+        self.state.peer.data["timestamp"] = str(datetime.now())
+        self._set_active_status()
 
     def _client_endpoint_inputs(self) -> dict:
         """Gather the update_endpoints inputs the manager takes caller-side (port)."""
