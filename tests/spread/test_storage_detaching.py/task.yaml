@@ -8,4 +8,6 @@ environment:
   # stopping/disabling the snap in storage-detaching must not break 3.6 teardown.
   CONCIERGE_JUJU_CHANNEL/juju40: 4.0/stable
 execute: |
-  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing
+  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing --alluredir="$SPREAD_TASK/allure-results"
+artifacts:
+  - allure-results

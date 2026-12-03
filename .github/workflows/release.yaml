@@ -25,7 +25,7 @@ jobs:
       LANDSCAPE_ACCOUNT_NAME: ${{ secrets.LANDSCAPE_ACCOUNT_NAME }}
       LANDSCAPE_REGISTRATION_KEY: ${{ secrets.LANDSCAPE_REGISTRATION_KEY }}
     permissions:
-      contents: read
+      contents: write  # Passed through ci.yaml to the Allure report job
     cache-mode: none
 
   build:

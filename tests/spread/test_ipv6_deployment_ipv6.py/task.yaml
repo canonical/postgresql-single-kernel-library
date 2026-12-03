@@ -8,4 +8,6 @@ environment:
 execute: |
   # Deterministic IPv6 prefix on the LXD bridge so units get IPv6 addresses.
   lxc network set lxdbr0 ipv6.address=fd42:1928:642::1/64
-  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing
+  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing --alluredir="$SPREAD_TASK/allure-results"
+artifacts:
+  - allure-results
