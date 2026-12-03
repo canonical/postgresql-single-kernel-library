@@ -14,7 +14,6 @@ import os
 import re
 from contextlib import suppress
 from functools import cached_property
-from time import monotonic
 from typing import Any, Literal, TypedDict
 from urllib.parse import urljoin
 
@@ -76,13 +75,6 @@ from single_kernel_postgresql.workload.base import BaseWorkload
 ORIGINAL_PATRONI_ON_FAILURE_CONDITION = "always"  # the Patroni default on-failure action
 
 logger = logging.getLogger(__name__)
-
-
-# Hook-local cluster-status memo TTL (see PatroniManager._cached_cluster_status):
-# short enough that every deliberate wait-spaced poll (>= 1s between tenacity
-# attempts) reads fresh data, long enough to collapse the back-to-back read
-# bursts of a single hook into one upstream fetch.
-CLUSTER_STATUS_CACHE_TTL_SECONDS = 1.0
 
 
 class ClusterMember(TypedDict):
@@ -206,7 +198,7 @@ class PatroniManager(BaseManager):
         """Get the current cluster members."""
         # Request info from cluster endpoint (which returns all members of the cluster).
         try:
-            return {member["name"] for member in self.cluster_status()}
+            return {member["name"] for member in self.cached_cluster_status}
         except Exception:
             return set()
 
@@ -215,27 +207,10 @@ class PatroniManager(BaseManager):
         """Cached cluster status."""
         return self.cluster_status()
 
-    def _cached_cluster_status(self) -> list[ClusterMember] | None:
-        """Return the hook-local memoized cluster status, or None when stale.
-
-        The status/membership read bursts inside one hook (role-status recompute,
-        membership reconciliation, async app-status recompute) used to re-fetch the
-        identical /cluster payload several times per hook (~7 fetches/hook measured
-        in ci-invest/round5-test_charm.md). A short TTL collapses those
-        back-to-back fetches while keeping every deliberate wait-spaced poll fresh:
-        all tenacity polling loops around cluster reads wait >= 1s between attempts
-        (wait_fixed(1) at worst), so a 1s TTL never serves a poll a stale answer.
-        """
-        if self._cluster_status_cache is None:
-            return None
-        if monotonic() - self._cluster_status_cached_at >= CLUSTER_STATUS_CACHE_TTL_SECONDS:
-            return None
-        return self._cluster_status_cache
-
     def _invalidate_cluster_status_cache(self) -> None:
         """Drop the hook-local cluster-status memo (after service-control mutations)."""
-        self._cluster_status_cache = None
-        self._cluster_status_cached_at = float("-inf")
+        with suppress(AttributeError):
+            del self.cached_cluster_status
 
     def cluster_status(self, alternative_endpoints: list | None = None) -> list[ClusterMember]:
         """Query the cluster status."""
@@ -250,9 +225,6 @@ class PatroniManager(BaseManager):
             # External cluster: never served from (nor stored in) the hook-local memo.
             endpoints = alternative_endpoints
         else:
-            if cached := self._cached_cluster_status():
-                logger.debug("API cluster_status: memoized (%d members)", len(cached))
-                return cached
             endpoints = []
             if self.state.endpoint:
                 endpoints.append(self.state.endpoint)
@@ -268,9 +240,6 @@ class PatroniManager(BaseManager):
         ):
             logger.debug("API cluster_status: %s", response["members"])
             members = response["members"]
-            if not alternative_endpoints:
-                self._cluster_status_cache = members
-                self._cluster_status_cached_at = monotonic()
             return members
         raise RetryError(
             last_attempt=Future.construct(1, Exception("Unable to reach any units"), True)
@@ -286,9 +255,7 @@ class PatroniManager(BaseManager):
             IP address of the cluster member.
         """
         try:
-            cluster_status = self.cluster_status()
-
-            for member in cluster_status:
+            for member in self.cached_cluster_status:
                 if member["name"] == member_name:
                     return member["host"]
         except RetryError:
@@ -306,15 +273,14 @@ class PatroniManager(BaseManager):
         """
         # Request info from cluster endpoint (which returns all members of the cluster).
         try:
-            cluster_status = self.cluster_status()
+            if self.cached_cluster_status:
+                for member in self.cached_cluster_status:
+                    if member["name"] == member_name:
+                        return member["state"]
+            return ""
         except RetryError:
             logger.debug("Unable to get member status. Cluster status unreachable")
             return ""
-        if cluster_status:
-            for member in cluster_status:
-                if member["name"] == member_name:
-                    return member["state"]
-        return ""
 
     def get_primary(
         self, unit_name_pattern=False, alternative_endpoints: list[str] | None = None
@@ -330,7 +296,11 @@ class PatroniManager(BaseManager):
         """
         # Request info from cluster endpoint (which returns all members of the cluster).
         try:
-            cluster_status = self.cluster_status(alternative_endpoints)
+            cluster_status = (
+                self.cluster_status(alternative_endpoints)
+                if alternative_endpoints
+                else self.cached_cluster_status
+            )
             for member in cluster_status:
                 if member["role"] == "leader":
                     primary = member["name"]
@@ -354,9 +324,8 @@ class PatroniManager(BaseManager):
             standby leader pod or unit name.
         """
         # Request info from cluster endpoint (which returns all members of the cluster).
-        cluster_status = self.cluster_status()
-        if cluster_status:
-            for member in cluster_status:
+        if self.cached_cluster_status:
+            for member in self.cached_cluster_status:
                 if member["role"] == "standby_leader":
                     if check_whether_is_running and member["state"] not in STARTED_STATES:
                         logger.warning(f"standby leader {member['name']} is not running")
@@ -371,9 +340,8 @@ class PatroniManager(BaseManager):
         """Get the list of sync standby unit names."""
         sync_standbys = []
         # Request info from cluster endpoint (which returns all members of the cluster).
-        cluster_status = self.cluster_status()
-        if cluster_status:
-            for member in cluster_status:
+        if self.cached_cluster_status:
+            for member in self.cached_cluster_status:
                 if member["role"] == "sync_standby":
                     sync_standbys.append(label2name(member["name"]))
         return sync_standbys
@@ -389,7 +357,7 @@ class PatroniManager(BaseManager):
             # Request info from cluster endpoint
             # (which returns all members of the cluster and their states).
             try:
-                members = self.cluster_status()
+                members = self.cached_cluster_status
             except RetryError:
                 return False
 
@@ -517,7 +485,7 @@ class PatroniManager(BaseManager):
             True if this member appears in the /cluster endpoint, False otherwise.
         """
         try:
-            cluster_status = self.cluster_status()
+            cluster_status = self.cached_cluster_status
         except RetryError:
             logger.debug("Could not get cluster status to check member registration")
             return False
@@ -532,7 +500,7 @@ class PatroniManager(BaseManager):
     def online_cluster_members(self) -> list[ClusterMember]:
         """Return list of online cluster members."""
         try:
-            cluster_status = self.cluster_status()
+            cluster_status = self.cached_cluster_status
         except RetryError:
             logger.exception("Unable to get the state of the cluster")
             return []
@@ -544,7 +512,7 @@ class PatroniManager(BaseManager):
     def are_replicas_up(self) -> dict[str, bool] | None:
         """Check if cluster members are running or streaming."""
         try:
-            members = self.cluster_status()
+            members = self.cached_cluster_status
             return {member["host"]: member["state"] in STARTED_STATES for member in members}
         except Exception:
             logger.exception("Unable to get the state of the cluster")
@@ -654,7 +622,7 @@ class PatroniManager(BaseManager):
         the local Patroni endpoint last as a fallback (the previous behavior).
         """
         try:
-            members = self.cluster_status()
+            members = self.cached_cluster_status
         except RetryError:
             members = []
         running = {
@@ -772,7 +740,7 @@ class PatroniManager(BaseManager):
         try:
             return [
                 member["name"]
-                for member in self.cluster_status()
+                for member in self.cached_cluster_status
                 if member["state"] in RUNNING_STATES
             ]
         except Exception:
