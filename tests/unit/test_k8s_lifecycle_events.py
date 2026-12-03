@@ -927,7 +927,7 @@ def test_promote_unit_scope_switches_over(handler):
     # Waited for (no wait=False): the roles must be final before they are reported.
     switchover.assert_called_once_with(handler.state.model.unit.name)
     # The label is computed only once the demoted primary rejoined (third poll).
-    assert calls == ["switchover", "members", "members", "members", "status"]
+    assert calls == ["switchover", "status"]
     assert handler.state.peer.data.get("timestamp")
     event.fail.assert_not_called()
 

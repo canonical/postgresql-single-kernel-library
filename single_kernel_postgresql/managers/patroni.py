@@ -735,13 +735,12 @@ class PatroniManager(BaseManager):
         primary = self.get_primary()
         return primary != old_primary
 
-    def get_running_cluster_members(self) -> list[str]:
+    def get_running_cluster_members(self, live=False) -> list[str]:
         """List running patroni members."""
+        cluster_status = self.cluster_status() if live else self.cached_cluster_status
         try:
             return [
-                member["name"]
-                for member in self.cached_cluster_status
-                if member["state"] in RUNNING_STATES
+                member["name"] for member in cluster_status if member["state"] in RUNNING_STATES
             ]
         except Exception:
             return []
