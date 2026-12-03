@@ -84,9 +84,21 @@ Check [Charmed PostgreSQL Deployment How-to](https://charmhub.io/postgresql/docs
 ## Integrating external applications
 
 The module automatically creates a Juju offer named `postgresql-database-offer`
-for the deployed application's `database` endpoint. Its URL is available in the
-`offers.database` output and can be used to integrate applications in other Juju
-models.
+for the deployed application's `database` endpoint by default. Its URL is available
+in the `offers.database` output and can be used to integrate applications in other
+Juju models.
+
+Use `offered_endpoints` to select the endpoints exposed by this offer:
+```shell
+terraform apply -var="model_uuid=$JUJU_MODEL_UUID" \
+  -var='offered_endpoints=["database","replication-offer"]'
+```
+
+Set `offered_endpoints = []` to create no offer; the `offers` output will be `{}`.
+Otherwise, the list must contain only `database`, `cos-agent`,
+`replication-offer`, `logical-replication-offer`, or `watcher-offer`.
+The offer name and the output key `offers.database` remain unchanged, even if
+`database` is not selected.
 
 When applying this module directly, retrieve the URL with:
 ```shell
@@ -121,6 +133,7 @@ another Terraform module, the URL is available as `module.postgresql.offers.data
 | storage | Storage directive | `map(string)` | `{}` | no |
 | config | Application configuration. Details at https://charmhub.io/postgresql/configurations | `map(string)` | `{}` | no |
 | enable_expose | Whether to expose the application | `bool` | `true` | no |
+| offered_endpoints | Endpoints to expose in the Juju offer | `list(string)` | `["database"]` | no |
 
 ## Outputs
 
@@ -130,5 +143,5 @@ another Terraform module, the URL is available as `module.postgresql.offers.data
 | application_name | Application name which make up this product module |
 | provides | Endpoints charm provides |
 | requires | Endpoints charm requires |
-| offers | Map of Juju offer URLs; `database` exposes the PostgreSQL `database` endpoint |
+| offers | Map of Juju offer URLs; `database` is the URL of the offer exposing `offered_endpoints` |
 

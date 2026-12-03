@@ -34,6 +34,7 @@ No modules.
 | <a name="input_constraints"></a> [constraints](#input\_constraints) | Juju constraints to apply for this application. | `string` | `"arch=amd64"` | no |
 | <a name="input_juju_model"></a> [juju\_model](#input\_juju\_model) | Deprecated alias for model_uuid. | `string` | `null` | no |
 | <a name="input_model_uuid"></a> [model\_uuid](#input\_model\_uuid) | UUID of the Juju model to deploy into. | `string` | `null` | no |
+| <a name="input_offered_endpoints"></a> [offered\_endpoints](#input\_offered\_endpoints) | Endpoints to expose in the Juju offer. | `list(string)` | `["database"]` | no |
 | <a name="input_resources"></a> [resources](#input\_resources) | Resources to use with the application | `map(string)` | `{}` | no |
 | <a name="input_revision"></a> [revision](#input\_revision) | Revision number to deploy charm | `number` | `null` | no |
 | <a name="input_storage_directives"></a> [storage\_directives](#input\_storage\_directives) | Storage directives to apply for this application | `map(string)` | `{}` | no |
@@ -95,8 +96,22 @@ terraform apply -var="model_uuid=$MODEL_UUID" -auto-approve \
 ## Cross-model database integrations
 
 The module automatically creates `postgresql-database-offer`, exposing the
-`database` endpoint of the deployed application, including when `app_name` is
-customized. To retrieve the offer URL after applying the module directly:
+`database` endpoint of the deployed application by default, including when
+`app_name` is customized. Use `offered_endpoints` to select the endpoints exposed
+by this offer:
+
+```shell
+terraform apply -var="model_uuid=$MODEL_UUID" \
+  -var='offered_endpoints=["database","replication-offer"]'
+```
+
+Set `offered_endpoints = []` to create no offer; the `offers` output will be `{}`.
+Otherwise, the list must contain only `database`, `metrics-endpoint`,
+`grafana-dashboard`, `replication-offer`, or `logical-replication-offer`.
+The offer name and the output key `offers.database` remain unchanged, even if
+`database` is not selected.
+
+To retrieve the offer URL after applying the module directly:
 
 ```shell
 terraform output -json offers | jq -r '.database'

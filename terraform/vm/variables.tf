@@ -70,6 +70,22 @@ variable "model_uuid" {
   default     = null
 }
 
+variable "offered_endpoints" {
+  description = "Endpoints to expose in the Juju offer."
+  type        = list(string)
+  default     = ["database"]
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for endpoint in var.offered_endpoints : contains([
+        "database", "cos-agent", "replication-offer", "logical-replication-offer", "watcher-offer"
+      ], endpoint)
+    ])
+    error_message = "offered_endpoints must contain only database, cos-agent, replication-offer, logical-replication-offer, or watcher-offer."
+  }
+}
+
 variable "revision" {
   description = "Revision number to deploy charm"
   type        = number

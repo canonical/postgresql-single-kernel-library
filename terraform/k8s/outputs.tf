@@ -6,7 +6,7 @@ output "application_name" {
 output "offers" {
   description = "URLs of the Juju offers for cross-model integrations."
   value = {
-    database = juju_offer.postgresql_database_offer.url
+    for offer in juju_offer.postgresql_database_offer : "database" => offer.url
   }
 }
 

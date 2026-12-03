@@ -17,22 +17,22 @@ run "database_offer_exposes_postgresql" {
   command = plan
 
   assert {
-    condition     = juju_offer.postgresql_database_offer.name == "postgresql-database-offer"
+    condition     = juju_offer.postgresql_database_offer[0].name == "postgresql-database-offer"
     error_message = "the database offer must have a stable name"
   }
 
   assert {
-    condition     = juju_offer.postgresql_database_offer.model_uuid == var.model_uuid
+    condition     = juju_offer.postgresql_database_offer[0].model_uuid == var.model_uuid
     error_message = "the database offer must use the application's model UUID"
   }
 
   assert {
-    condition     = juju_offer.postgresql_database_offer.application_name == juju_application.machine_postgresql.name
+    condition     = juju_offer.postgresql_database_offer[0].application_name == juju_application.machine_postgresql.name
     error_message = "the database offer must expose the deployed application"
   }
 
   assert {
-    condition     = juju_offer.postgresql_database_offer.endpoints == toset([output.provides.database])
+    condition     = juju_offer.postgresql_database_offer[0].endpoints == toset([output.provides.database])
     error_message = "the database offer must expose only the database endpoint"
   }
 }
@@ -45,7 +45,7 @@ run "database_offer_follows_custom_application_name" {
   }
 
   assert {
-    condition     = juju_offer.postgresql_database_offer.application_name == "pg-custom"
+    condition     = juju_offer.postgresql_database_offer[0].application_name == "pg-custom"
     error_message = "the database offer must follow the app_name input"
   }
 }

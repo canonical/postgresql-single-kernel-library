@@ -58,6 +58,22 @@ variable "config" {
   default     = {}
 }
 
+variable "offered_endpoints" {
+  description = "Endpoints to expose in the Juju offer."
+  type        = list(string)
+  default     = ["database"]
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for endpoint in var.offered_endpoints : contains([
+        "database", "metrics-endpoint", "grafana-dashboard", "replication-offer", "logical-replication-offer"
+      ], endpoint)
+    ])
+    error_message = "offered_endpoints must contain only database, metrics-endpoint, grafana-dashboard, replication-offer, or logical-replication-offer."
+  }
+}
+
 variable "resources" {
   description = "Resources to use with the application"
   type        = map(string)
