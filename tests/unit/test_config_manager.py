@@ -74,8 +74,8 @@ def test_render_patroni_yml_file(substrate, config):
         patch("single_kernel_postgresql.managers.config.render_file") as _render_file,
         patch("single_kernel_postgresql.managers.config.Template") as _template,
         patch(
-            "single_kernel_postgresql.managers.config._snap_provided_libraries",
-            return_value={"timescaledb", "pgaudit", "set_user", "pg_stat_statements", "pg_cron"},
+            "single_kernel_postgresql.workload.vm.VMWorkload.get_snap_revision",
+            return_value="428",
         ),
         patch(
             "single_kernel_postgresql.core.state.CharmState.config", new_callable=PropertyMock
@@ -969,8 +969,8 @@ def guard_orchestrate(config, postgresql_client):
         _template = stack.enter_context(patch("single_kernel_postgresql.managers.config.Template"))
         stack.enter_context(
             patch(
-                "single_kernel_postgresql.managers.config._snap_provided_libraries",
-                return_value={"pg_cron"},
+                "single_kernel_postgresql.workload.vm.VMWorkload.get_snap_revision",
+                return_value="428",
             )
         )
         _is_tls = stack.enter_context(

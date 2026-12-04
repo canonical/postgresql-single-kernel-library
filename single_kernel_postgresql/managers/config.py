@@ -9,7 +9,6 @@ Responsible for managing the configuration of the PostgreSQL instance.
 import importlib.resources
 import json
 import logging
-import pathlib
 from collections.abc import Callable
 from functools import cached_property
 from hashlib import shake_128
@@ -43,7 +42,6 @@ from single_kernel_postgresql.config.literals import (
     PG_CRON_DATABASE,
     PGBACKREST_CONF_FILE,
     PLUGIN_OVERRIDES,
-    POSTGRESQL_SNAP_NAME,
     POSTGRESQL_STORAGE_PERMISSIONS,
     REPLICATION_USER,
     REWIND_USER,
@@ -78,16 +76,6 @@ logger = logging.getLogger(__name__)
 # Per-unit peer-databag flag: the durable invalid-config signal behind the
 # collect replay (see ConfigManager.get_statuses).
 CONFIGURATION_ERROR_KEY = "configuration-error"
-
-
-def _snap_provided_libraries() -> set[str]:
-    """Libraries shipped by the currently installed PostgreSQL snap."""
-    return {
-        path.stem
-        for path in pathlib.Path(f"/snap/{POSTGRESQL_SNAP_NAME}/current/usr/lib/postgresql").glob(
-            "*/lib/*.so"
-        )
-    }
 
 
 class ConfigManager(BaseManager):
@@ -780,9 +768,9 @@ class ConfigManager(BaseManager):
             "max_connections": max_connections,
         }
         if self.state.substrate == Substrates.VM:
-            # The installed snap may predate a library the charm pins (e.g.
-            # pg_cron); only preload what the snap actually ships.
-            snap_libraries = _snap_provided_libraries()
+            # pg_cron is shipped only in snap revisions above 427. Check the
+            # installed revision, which may still predate the charm's pinned snap.
+            pg_cron_available = int(cast("VMWorkload", self.workload).get_snap_revision()) > 427
             confs.update({
                 "conf_path": str(self.workload.paths.patroni_conf),
                 "log_path": str(self.workload.paths.patroni_logs),
@@ -800,9 +788,11 @@ class ConfigManager(BaseManager):
                 "watcher_addr": watcher_raft_address.rsplit(":", 1)[0]
                 if watcher_raft_address
                 else None,
-                "pg_cron_available": "pg_cron" in snap_libraries,
+                "pg_cron_available": pg_cron_available,
                 "shared_preload_libraries": ",".join(
-                    library for library in SHARED_PRELOAD_LIBRARIES if library in snap_libraries
+                    library
+                    for library in SHARED_PRELOAD_LIBRARIES
+                    if library != "pg_cron" or pg_cron_available
                 ),
             })
             perms = 0o600
