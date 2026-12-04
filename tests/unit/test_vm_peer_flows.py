@@ -114,6 +114,29 @@ def test_on_peer_relation_changed_starts_patroni_before_the_member_gate(handler)
     event.defer.assert_called_once()
 
 
+def test_on_peer_relation_changed_skips_patroni_start_when_unit_stopped(handler, harness):
+    """A unit stopped by the async conversion must not get Patroni started here.
+
+    The standby leader may not exist yet during a failback conversion; starting
+    Patroni on the stopped unit bootstraps a raft group the leader's raft can
+    never merge with (DPE-12082). The async-replication flow owns the start.
+    """
+    membership = _mock_membership(handler)
+    handler.patroni_manager = Mock()
+    handler.patroni_manager.member_started = False
+    event = Mock()
+    peer_rel_id = harness.model.get_relation("database-peers").id
+    harness.update_relation_data(peer_rel_id, harness.charm.model.unit.name, {"stopped": "True"})
+    with patch.object(handler.charm, "update_config"):
+        handler._on_peer_relation_changed(event)
+    handler.patroni_manager.start_patroni.assert_not_called()
+    # The flow still defers gracefully instead of crashing.
+    membership.set_unit_status.assert_called_once_with(
+        WaitingStatus("awaiting for member to start")
+    )
+    event.defer.assert_called_once()
+
+
 def test_on_peer_relation_changed_leader_updates_endpoints(handler):
     _mock_membership(handler)
     handler.patroni_manager = Mock()

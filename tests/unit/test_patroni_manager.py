@@ -362,7 +362,9 @@ def test_start_patroni(substrate, patroni):
         ),
     ):
         assert patroni.start_patroni()
-        start.assert_called_once_with("charmed-postgresql", services=[PATRONI_SERVICE])
+        start.assert_called_once_with(
+            "charmed-postgresql", services=[PATRONI_SERVICE], enable=True
+        )
         assert not patroni.start_patroni()
 
 
@@ -383,7 +385,7 @@ def test_stop_patroni(substrate, patroni, states, expected):
         ) as query,
     ):
         assert patroni.stop_patroni() is expected
-        stop.assert_called_once_with("custom-postgresql", services=[PATRONI_SERVICE])
+        stop.assert_called_once_with("custom-postgresql", services=[PATRONI_SERVICE], disable=True)
         query.assert_called_once_with("custom-postgresql")
         snap_name.assert_called_once_with()
 
