@@ -475,50 +475,6 @@ class PatroniManager(BaseManager):
 
         return len(r.json()["members"]) == 0
 
-    def local_view_has_standby_leader(self) -> bool:
-        """Whether this unit's own Patroni DCS view contains a standby_leader member.
-
-        Reads the local ``/cluster`` only — no peer fallback — so a divergent raft
-        realm can be detected from the member list the unit itself serves
-        (DPE-12082). An unreachable or malformed local API counts as "present" to
-        avoid raft reinits on uncertainty.
-        """
-        try:
-            r = requests.get(
-                f"{self.state.patroni_url}/{PATRONI_CLUSTER_STATUS_ENDPOINT}",
-                verify=self.verify,
-                timeout=API_REQUEST_TIMEOUT,
-                auth=self._patroni_auth,
-            )
-            return any(member.get("role") == "standby_leader" for member in r.json()["members"])
-        except Exception:
-            return True
-
-    def local_dcs_is_standby_cluster(self) -> bool | None:
-        """Whether this unit's own Patroni DCS is configured as a standby cluster.
-
-        Reads the local ``/config`` only. The DCS ``standby_cluster`` key survives
-        standby-leader outages (it lives in the replicated raft log), while a
-        divergent realm — bootstrapped from the pre-outage primary raft or fresh —
-        has no such key (DPE-12082). This is what distinguishes "the standby
-        leader is temporarily down" from "this unit is serving the wrong realm":
-        the ``/cluster`` role alone cannot (the role is recomputed from the
-        expiring DCS leader key).
-
-        Returns None when the local API cannot be consulted (unknown — treat as
-        not divergent).
-        """
-        try:
-            r = requests.get(
-                f"{self.state.patroni_url}/config",
-                verify=self.verify,
-                timeout=API_REQUEST_TIMEOUT,
-                auth=self._patroni_auth,
-            )
-            return "standby_cluster" in r.json()
-        except Exception:
-            return None
-
     def is_member_registered_in_cluster(self) -> bool:
         """Check if this member is registered in the Raft DCS cluster.
 
