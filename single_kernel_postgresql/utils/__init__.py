@@ -17,7 +17,7 @@ from typing import Any
 from httpx import AsyncClient, BasicAuth, HTTPError
 
 from ..config.enums import Substrates
-from ..config.literals import API_REQUEST_TIMEOUT
+from ..config.literals import API_REQUEST_TIMEOUT, PATRONI_CLUSTER_STATUS_ENDPOINT
 
 
 def unit_name_to_pod_name(unit_name: str) -> str:
@@ -255,3 +255,27 @@ def parallel_patroni_get_request(
 ) -> dict[str, Any] | None:
     """Call all possible patroni endpoints in parallel."""
     return run(_async_get_request(uri, endpoints, cafile, auth, verify))
+
+
+def patroni_cluster_view(
+    endpoints: list[str],
+    cafile: str,
+    auth: BasicAuth | None = None,
+    verify: bool = True,
+) -> dict[str, Any] | None:
+    """The /cluster view of the member holding the leader lock.
+
+    A member cut off from the Raft majority keeps answering /cluster with
+    the leader it last saw, so the view is read from the member answering
+    /primary with 200, which Patroni does only on the lock holder. The
+    first view only supplies the members' addresses. Without a lock holder,
+    during a failover or in a standby cluster, it is kept.
+    """
+    cluster_uri = f"/{PATRONI_CLUSTER_STATUS_ENDPOINT}"
+    if not (view := parallel_patroni_get_request(cluster_uri, endpoints, cafile, auth, verify)):
+        return None
+    hosts = {member["name"]: member.get("host") for member in view["members"]}
+    primary = parallel_patroni_get_request("/primary", endpoints, cafile, auth, verify)
+    if not (host := hosts.get((primary or {}).get("patroni", {}).get("name"))):
+        return view
+    return parallel_patroni_get_request(cluster_uri, [host], cafile, auth, verify) or view

@@ -66,7 +66,7 @@ def patroni(substrate):
 def test_get_member_ip(patroni):
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value=None,
         ) as _parallel_patroni_get_request,
         patch(
@@ -111,7 +111,7 @@ def test_get_member_ip(patroni):
 def test_get_member_status(patroni):
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value=None,
         ) as _parallel_patroni_get_request,
         patch(
@@ -185,7 +185,7 @@ def test_get_patroni_health(patroni):
 def test_get_primary(patroni):
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value=None,
         ) as _parallel_patroni_get_request,
         patch(
@@ -1360,16 +1360,12 @@ _CLUSTER_MEMBERS = [
 ]
 
 
-def _cluster_fetches(parallel) -> int:
-    return sum(c.args[0] == "/cluster" for c in parallel.call_args_list)
-
-
 @contextmanager
 def _cluster_api_patches(members=_CLUSTER_MEMBERS):
     """Common patches so cluster_status reaches the (mocked) upstream fetch."""
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value={"members": members},
         ) as _parallel,
         patch(
@@ -1411,14 +1407,14 @@ def test_cluster_status_burst_shares_one_upstream_fetch(patroni):
         assert patroni.get_standby_leader() is None
         # K8s readiness is "all endpoints running" (only one endpoint patched here).
         assert patroni.are_all_members_ready() is (patroni.state.substrate == Substrates.VM)
-        assert _cluster_fetches(_parallel) == 1
+        assert _parallel.call_count == 1
 
 
 def test_cluster_status_mutations_invalidate_the_cache(patroni):
     """Service-control mutations drop the memo so post-mutation reads go upstream."""
     with _cluster_api_patches() as _parallel:
         assert patroni.get_primary() == "postgresql-0"
-        assert _cluster_fetches(_parallel) == 1
+        assert _parallel.call_count == 1
 
         with (
             patch("single_kernel_postgresql.managers.patroni.snap.restart"),
@@ -1430,7 +1426,7 @@ def test_cluster_status_mutations_invalidate_the_cache(patroni):
             assert patroni.restart_patroni() is True
 
         assert patroni.get_primary() == "postgresql-0"
-        assert _cluster_fetches(_parallel) == 2
+        assert _parallel.call_count == 2
 
 
 def test_cluster_status_alternative_endpoints_bypass_the_cache(patroni):
@@ -1439,4 +1435,4 @@ def test_cluster_status_alternative_endpoints_bypass_the_cache(patroni):
         assert patroni.get_primary(alternative_endpoints=["10.9.9.9"]) == "postgresql-0"
         assert patroni.get_primary(alternative_endpoints=["10.9.9.9"]) == "postgresql-0"
         # Two upstream rounds: the alternative (external-cluster) path is never memoized.
-        assert _cluster_fetches(_parallel) == 2
+        assert _parallel.call_count == 2
