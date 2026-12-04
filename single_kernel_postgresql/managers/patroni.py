@@ -606,9 +606,8 @@ class PatroniManager(BaseManager):
         try:
             logger.debug("Stopping Patroni...")
             snap_name = charm_refresh.snap_name()
-            # Disable the service on purpose: a plain stop leaves it enabled and
-            # snapd auto-starts Patroni on the next boot, before the charm's
-            # conversion wipe and gates run (DPE-12082 split-raft ignition).
+            # Disable: a plain stop lets snapd auto-start Patroni on reboot,
+            # before the charm gates run (DPE-12082).
             snap.stop(snap_name, services=["patroni"], disable=True)
             self._invalidate_cluster_status_cache()
             return service_states(snap_name).get("patroni") is False
@@ -770,9 +769,8 @@ class PatroniManager(BaseManager):
             Whether the service restarted successfully.
 
         Note:
-            snapd restarts an explicitly-named disabled service without
-            re-enabling it, so this must never be used to recover a
-            boot-disabled Patroni: use start_patroni() (enable=True) for that.
+            Never recover a disabled service with this: snapd restarts a
+            disabled service without re-enabling it. Use start_patroni().
         """
         try:
             logger.debug("Restarting Patroni...")

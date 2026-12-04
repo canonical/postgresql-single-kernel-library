@@ -1536,12 +1536,9 @@ class PostgreSQLEventsHandler(Object):
         # NOT member_started (which retries over the Patroni API for up to 60s).
         if not self.workload.is_patroni_running():
             if self.state.peer.is_unit_stopped:
-                # The async-replication conversion stopped this unit and owns its
-                # start: starting Patroni here would bring up a raft group before
-                # the standby leader exists (DPE-12082 split-raft race).
+                # The standby conversion owns this start (DPE-12082).
                 logger.debug(
-                    "Early exit on_peer_relation_changed: unit stopped by the"
-                    " standby conversion; Patroni start owned by the async flow"
+                    "Early exit on_peer_relation_changed: unit stopped by the standby conversion"
                 )
             else:
                 self.patroni_manager.start_patroni()

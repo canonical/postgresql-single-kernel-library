@@ -209,8 +209,7 @@ class VMWorkload(BaseWorkload):
         """
         try:
             logger.debug("Starting Patroni...")
-            # Re-enable on start: stop_patroni disables the service so a reboot
-            # cannot auto-start Patroni before the charm gates run (DPE-12082).
+            # Re-enable: stop_patroni disables the service (DPE-12082).
             snap.start(POSTGRESQL_SNAP_NAME, services=["patroni"], enable=True)
             return service_states(POSTGRESQL_SNAP_NAME).get("patroni", False)
         except snap.Error as e:
