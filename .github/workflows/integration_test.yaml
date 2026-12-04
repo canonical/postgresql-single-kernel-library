@@ -74,6 +74,21 @@ jobs:
               name = f"{task}:{variant} | {substrate} | {architecture}"
               # ":" character not valid in GitHub Actions artifact
               name_in_artifact = f"{task}-{variant}-{substrate}-{architecture}"
+              if task in ("test_terraform_deploy_vm.py", "test_terraform_deploy_k8s.py"):
+                  # Test the Charmhub deployment, then also the refresh to the packed charm.
+                  for charm_source in ("charmhub", "local"):
+                      jobs.append({
+                          "spread_job": job,
+                          "name": f"{name} | {charm_source} charm",
+                          "name_in_artifact": f"{name_in_artifact}-{charm_source}",
+                          "runner": runner,
+                          "substrate": substrate,
+                          "terraform_charm_source": charm_source,
+                          # The local leg is a superset; report it once per substrate.
+                          "allure": runner == "ubuntu-24.04" and variant == "juju36"
+                              and charm_source == "local",
+                      })
+                  continue
               jobs.append({
                   "spread_job": job,
                   "name": name,
@@ -126,6 +141,8 @@ jobs:
           PY
         env:
           VAR_JOBS: ${{ steps.collect-jobs.outputs.jobs }}
+          # Include the refresh test IDs when collecting default results (no deployment).
+          TERRAFORM_CHARM_SOURCE: local
       - name: Upload Allure default results
         # Keep unknown results for tests missing due to setup failures, timeouts or --exitfirst.
         if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.run_attempt == '1' }}
@@ -223,6 +240,8 @@ jobs:
           LANDSCAPE_ACCOUNT_NAME: ${{ secrets.LANDSCAPE_ACCOUNT_NAME }}
           LANDSCAPE_REGISTRATION_KEY: ${{ secrets.LANDSCAPE_REGISTRATION_KEY }}
           VAR_SPREAD_JOB: ${{ matrix.job.spread_job }}
+          # Only set for the Terraform deployment tasks.
+          TERRAFORM_CHARM_SOURCE: ${{ matrix.job.terraform_charm_source }}
       - name: Upload Allure results
         timeout-minutes: 3
         # Only one system/variant per substrate to avoid treating matrix jobs as retries.

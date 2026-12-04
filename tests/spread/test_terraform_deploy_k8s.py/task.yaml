@@ -1,0 +1,18 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
+summary: terraform/k8s/test_terraform_deploy.py
+backends:
+  - github-ci-k8s
+environment:
+  TEST_MODULE: charm/terraform/k8s/test_terraform_deploy.py
+  # Only this task adds the provider-v1 variant, using the same Juju channel.
+  CONCIERGE_JUJU_CHANNEL/tfprov_v1: 3.6/stable
+  TF_PROVIDER_CONSTRAINT/tfprov_v1: "~> 1.0"
+execute: |
+  # Install Terraform for this task only.
+  sudo snap install terraform --classic
+
+  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing --alluredir="$SPREAD_TASK/allure-results"
+artifacts:
+  - allure-results

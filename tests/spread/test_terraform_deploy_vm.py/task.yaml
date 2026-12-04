@@ -1,0 +1,15 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
+summary: terraform/vm/test_terraform_deploy.py
+backends:
+  - github-ci-vm
+environment:
+  TEST_MODULE: charm/terraform/vm/test_terraform_deploy.py
+execute: |
+  # Install Terraform for this task only.
+  sudo snap install terraform --classic
+
+  tox run -e integration -- "tests/integration/$TEST_MODULE" --substrate "$SUBSTRATE" --model testing --alluredir="$SPREAD_TASK/allure-results"
+artifacts:
+  - allure-results
