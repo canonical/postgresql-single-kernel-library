@@ -14,7 +14,6 @@ HTTP answers are faked; the request code runs as in a hook.
 from unittest.mock import Mock, PropertyMock, patch
 
 import httpx
-import pytest
 from single_kernel_postgresql.config.enums import Substrates
 from single_kernel_postgresql.core.state import CharmState
 from single_kernel_postgresql.managers.patroni import PatroniManager
@@ -61,7 +60,6 @@ def _client(**_kwargs) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.MockTransport(_patroni_api))
 
 
-@pytest.mark.xfail(strict=True, reason="cluster_status() trusts the first /cluster answer")
 def test_leader_cut_off_from_raft_names_the_member_holding_the_leader_lock():
     with patch(
         "single_kernel_postgresql.workload.base.BaseWorkload.get_postgresql_version",
