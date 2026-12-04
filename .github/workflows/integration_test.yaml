@@ -24,6 +24,8 @@ on:
         required: true
       LANDSCAPE_REGISTRATION_KEY:
         required: true
+      OPENROUTER_API_KEY:
+        required: false
 
 jobs:
   collect-integration-tests:
@@ -189,6 +191,13 @@ jobs:
           sudo rm -f /etc/cni/net.d/87-podman-bridge.conflist
       # TODO: remove when https://github.com/canonical/charmcraft/issues/2105 and
       # https://github.com/canonical/charmcraft/issues/2130 fixed
+      - name: Start telemetry for error classification
+        timeout-minutes: 5
+        continue-on-error: true
+        uses: canonical/flake0/.github/actions/collect@main
+        with:
+          phase: start
+          markers: true
       - name: Set up environment
         timeout-minutes: 15
         run: |
@@ -320,7 +329,47 @@ jobs:
         timeout-minutes: 1
         if: ${{ success() || (failure() && steps.spread.outcome == 'failure') }}
         run: df --human-readable
-    permissions: {}
+      - name: Stop telemetry for error classification
+        id: collect
+        if: always()
+        timeout-minutes: 5
+        continue-on-error: true
+        uses: canonical/flake0/.github/actions/collect@main
+        with:
+          phase: stop
+          artifact-name: flake0-collect-${{ matrix.job.name_in_artifact }}-${{ github.run_attempt }}
+      - name: Render metrics dashboard
+        if: always()
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: canonical/flake0/.github/actions/plot@main
+        with:
+          bundle-path: ${{ steps.collect.outputs.bundle-path }}
+          artifact-name: flake0-plot-${{ matrix.job.name_in_artifact }}-${{ github.run_attempt }}
+      - name: Classify failure
+        id: classify
+        if: ${{ github.event_name == 'pull_request' && failure() && steps.spread.outcome == 'failure' && !github.event.pull_request.head.repo.fork }}
+        timeout-minutes: 25
+        continue-on-error: true
+        uses: canonical/flake0/.github/actions/classify@main
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+          bundle-path: ${{ steps.collect.outputs.bundle-path }}
+          job-name: ${{ matrix.job.name }}
+      - name: Add PR comment for failure classification
+        if: ${{ github.event_name == 'pull_request' && failure() && steps.classify.outcome != 'skipped' && !github.event.pull_request.head.repo.fork }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: canonical/flake0/.github/actions/summarize@main
+        with:
+          leg-id: ${{ matrix.job.name_in_artifact }}
+          job-name: ${{ matrix.job.name }}
+          verdict-path: ${{ steps.classify.outputs.verdict-path }}
+          job-id: ${{ job.check_run_id }}
+    permissions:
+      contents: read
+      actions: read # flake0 error classification needs to read the run history
+      pull-requests: write # flake0 error classification adds a PR comment if tests fail
     cache-mode: none
 
   allure-report:

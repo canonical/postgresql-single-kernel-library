@@ -37,6 +37,9 @@ backends:
       LANDSCAPE_ACCOUNT_NAME: '$(HOST: echo $LANDSCAPE_ACCOUNT_NAME)'
       LANDSCAPE_REGISTRATION_KEY: '$(HOST: echo $LANDSCAPE_REGISTRATION_KEY)'
       SUBSTRATE: vm
+      FLAKE0_MARKERS: "$(HOST: echo $FLAKE0_MARKERS)"
+      PYTEST_PLUGINS: "$(HOST: echo $PYTEST_PLUGINS)"
+      PYTHONPATH: "$(HOST: echo $PYTHONPATH)"
     systems:
       - ubuntu-24.04:
           username: runner
@@ -69,6 +72,9 @@ backends:
       GCP_ACCESS_KEY: '$(HOST: echo $GCP_ACCESS_KEY)'
       GCP_SECRET_KEY: '$(HOST: echo $GCP_SECRET_KEY)'
       SUBSTRATE: k8s
+      FLAKE0_MARKERS: "$(HOST: echo $FLAKE0_MARKERS)"
+      PYTEST_PLUGINS: "$(HOST: echo $PYTEST_PLUGINS)"
+      PYTHONPATH: "$(HOST: echo $PYTHONPATH)"
     systems:
       - ubuntu-24.04:
           username: runner

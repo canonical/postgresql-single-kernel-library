@@ -35,6 +35,8 @@ on:
         required: true
       LANDSCAPE_REGISTRATION_KEY:
         required: true
+      OPENROUTER_API_KEY:
+        required: false
 
 jobs:
   lint-workflows:
@@ -116,6 +118,9 @@ jobs:
       UBUNTU_PRO_TOKEN: ${{ secrets.UBUNTU_PRO_TOKEN }}
       LANDSCAPE_ACCOUNT_NAME: ${{ secrets.LANDSCAPE_ACCOUNT_NAME }}
       LANDSCAPE_REGISTRATION_KEY: ${{ secrets.LANDSCAPE_REGISTRATION_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
     permissions:
       contents: write  # Needed for Allure Report
+      pull-requests: write # flake0 error classification adds a PR comment if tests fail
+      actions: read # flake0 error classification needs to read the run history
     cache-mode: none
