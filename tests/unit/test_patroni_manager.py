@@ -66,7 +66,7 @@ def patroni(substrate):
 def test_get_member_ip(patroni):
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value=None,
         ) as _parallel_patroni_get_request,
         patch(
@@ -111,7 +111,7 @@ def test_get_member_ip(patroni):
 def test_get_member_status(patroni):
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value=None,
         ) as _parallel_patroni_get_request,
         patch(
@@ -185,7 +185,7 @@ def test_get_patroni_health(patroni):
 def test_get_primary(patroni):
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value=None,
         ) as _parallel_patroni_get_request,
         patch(
@@ -1365,7 +1365,7 @@ def _cluster_api_patches(members=_CLUSTER_MEMBERS):
     """Common patches so cluster_status reaches the (mocked) upstream fetch."""
     with (
         patch(
-            "single_kernel_postgresql.managers.patroni.parallel_patroni_get_request",
+            "single_kernel_postgresql.managers.patroni.patroni_cluster_view",
             return_value={"members": members},
         ) as _parallel,
         patch(

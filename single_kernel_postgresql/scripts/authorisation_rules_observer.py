@@ -11,10 +11,9 @@ import psycopg2
 import yaml
 
 from single_kernel_postgresql.config.literals import (
-    PATRONI_CLUSTER_STATUS_ENDPOINT,
     TLS_CA_BUNDLE_FILE,
 )
-from single_kernel_postgresql.utils import parallel_patroni_get_request
+from single_kernel_postgresql.utils import patroni_cluster_view
 
 PATRONI_CONF_FILE_PATH = "/var/lib/pg/data/patroni.yaml"
 
@@ -89,11 +88,7 @@ def main():
     # Certificate bundle is not secret
     cafile = f"/tmp/{TLS_CA_BUNDLE_FILE}"  # noqa: S108
     while True:
-        if not (
-            cluster_status := parallel_patroni_get_request(
-                f"/{PATRONI_CLUSTER_STATUS_ENDPOINT}", endpoints, cafile, None, True
-            )
-        ):
+        if not (cluster_status := patroni_cluster_view(endpoints, cafile, None, True)):
             raise UnreachableUnitsError("Unable to reach cluster members")
 
         endpoints = []

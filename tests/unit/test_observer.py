@@ -299,7 +299,7 @@ def test_cluster_topology_main():
             "single_kernel_postgresql.scripts.cluster_topology_observer.sleep", return_value=None
         ),
         patch(
-            "single_kernel_postgresql.scripts.cluster_topology_observer.parallel_patroni_get_request"
+            "single_kernel_postgresql.scripts.cluster_topology_observer.patroni_cluster_view"
         ) as _parallel_patroni_get_request,
         patch(
             "single_kernel_postgresql.scripts.cluster_topology_observer.subprocess"
@@ -335,12 +335,8 @@ def test_cluster_topology_main():
         # calls use the members' hosts rebuilt from the cluster status, with
         # the current unit called first.
         cafile = "/var/snap/charmed-postgresql/current/etc/patroni/peer_ca_bundle.pem"
-        _parallel_patroni_get_request.assert_any_call(
-            "/cluster", ["10.0.0.1", "10.0.0.2"], cafile, None, True
-        )
-        _parallel_patroni_get_request.assert_any_call(
-            "/cluster", ["10.0.0.1", "10.0.0.3"], cafile, None, True
-        )
+        _parallel_patroni_get_request.assert_any_call(["10.0.0.1", "10.0.0.2"], cafile, None, True)
+        _parallel_patroni_get_request.assert_any_call(["10.0.0.1", "10.0.0.3"], cafile, None, True)
         assert _check_for_database_changes.call_count == 1
 
         _subprocess.run.assert_called_once_with([
@@ -638,7 +634,7 @@ def test_authorisation_rules_main(substrate):
             return_value=None,
         ),
         patch(
-            "single_kernel_postgresql.scripts.authorisation_rules_observer.parallel_patroni_get_request"
+            "single_kernel_postgresql.scripts.authorisation_rules_observer.patroni_cluster_view"
         ) as _parallel_patroni_get_request,
     ):
         # The first iteration finds this unit as the leader, so the databases
@@ -668,10 +664,10 @@ def test_authorisation_rules_main(substrate):
         # calls use the members' hosts rebuilt from the cluster status, with
         # the current unit called first.
         _parallel_patroni_get_request.assert_any_call(
-            "/cluster", ["10.0.0.1", "10.0.0.2"], "/tmp/peer_ca_bundle.pem", None, True
+            ["10.0.0.1", "10.0.0.2"], "/tmp/peer_ca_bundle.pem", None, True
         )
         _parallel_patroni_get_request.assert_any_call(
-            "/cluster", ["10.0.0.1", "10.0.0.3"], "/tmp/peer_ca_bundle.pem", None, True
+            ["10.0.0.1", "10.0.0.3"], "/tmp/peer_ca_bundle.pem", None, True
         )
         assert _check_for_database_changes.call_count == 1
 

@@ -68,7 +68,7 @@ from single_kernel_postgresql.utils import (
     _change_owner,
     bracket_ipv6_host,
     label2name,
-    parallel_patroni_get_request,
+    patroni_cluster_view,
 )
 from single_kernel_postgresql.workload.base import BaseWorkload
 
@@ -231,12 +231,8 @@ class PatroniManager(BaseManager):
             for peer in self.state.endpoints:
                 endpoints.append(peer)
         # Request info from cluster endpoint (which returns all members of the cluster).
-        if response := parallel_patroni_get_request(
-            f"/{PATRONI_CLUSTER_STATUS_ENDPOINT}",
-            endpoints,
-            self.verify,
-            self._patroni_async_auth,
-            verify,
+        if response := patroni_cluster_view(
+            endpoints, self.verify, self._patroni_async_auth, verify
         ):
             logger.debug("API cluster_status: %s", response["members"])
             members = response["members"]
