@@ -362,7 +362,9 @@ def test_start_patroni(substrate, patroni):
         ),
     ):
         assert patroni.start_patroni()
-        start.assert_called_once_with("charmed-postgresql", services=[PATRONI_SERVICE])
+        start.assert_called_once_with(
+            "charmed-postgresql", services=[PATRONI_SERVICE], enable=True
+        )
         assert not patroni.start_patroni()
 
 
@@ -383,7 +385,7 @@ def test_stop_patroni(substrate, patroni, states, expected):
         ) as query,
     ):
         assert patroni.stop_patroni() is expected
-        stop.assert_called_once_with("custom-postgresql", services=[PATRONI_SERVICE])
+        stop.assert_called_once_with("custom-postgresql", services=[PATRONI_SERVICE], disable=True)
         query.assert_called_once_with("custom-postgresql")
         snap_name.assert_called_once_with()
 
@@ -1436,3 +1438,84 @@ def test_cluster_status_alternative_endpoints_bypass_the_cache(patroni):
         assert patroni.get_primary(alternative_endpoints=["10.9.9.9"]) == "postgresql-0"
         # Two upstream rounds: the alternative (external-cluster) path is never memoized.
         assert _parallel.call_count == 2
+
+
+def test_local_view_has_standby_leader(substrate, patroni):
+    """The local /cluster read must never fall back to peers and must treat an.
+
+    unreachable local API as 'present' (no raft reinit on uncertainty).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM only")
+
+    def mocked_get(url, **kwargs):
+        response = Mock()
+        if "server5" in url:
+            response.json.return_value = {
+                "members": [
+                    {"name": "db1-2", "role": "standby_leader", "state": "stopped"},
+                    {"name": "db1-0", "role": "replica", "state": "streaming"},
+                ]
+            }
+            return response
+        if "server6" in url:
+            response.json.return_value = {"members": [{"name": "db1-0", "role": "replica"}]}
+            return response
+        raise requests.exceptions.ConnectionError()
+
+    with (
+        patch("requests.get", side_effect=mocked_get),
+        patch(
+            "single_kernel_postgresql.core.state.CharmState.patroni_url",
+            new_callable=PropertyMock,
+        ) as _patroni_url,
+        patch(
+            "single_kernel_postgresql.core.peer_relation.PostgreSQLApplication.patroni_password",
+            new_callable=PropertyMock,
+            return_value="test-pass",
+        ),
+    ):
+        _patroni_url.return_value = "https://server5"
+        assert patroni.local_view_has_standby_leader() is True
+        _patroni_url.return_value = "https://server6"
+        assert patroni.local_view_has_standby_leader() is False
+        _patroni_url.return_value = "https://server7"
+        assert patroni.local_view_has_standby_leader() is True
+
+
+def test_local_dcs_is_standby_cluster(substrate, patroni):
+    """The local /config standby_cluster key separates a correct realm from a.
+
+    divergent one; an unreachable local API must read as unknown (None).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM only")
+
+    def mocked_get(url, **kwargs):
+        response = Mock()
+        if "server5" in url:
+            response.json.return_value = {"standby_cluster": {"host": "10.1.1.1"}}
+            return response
+        if "server6" in url:
+            response.json.return_value = {}
+            return response
+        raise requests.exceptions.ConnectionError()
+
+    with (
+        patch("requests.get", side_effect=mocked_get),
+        patch(
+            "single_kernel_postgresql.core.state.CharmState.patroni_url",
+            new_callable=PropertyMock,
+        ) as _patroni_url,
+        patch(
+            "single_kernel_postgresql.core.peer_relation.PostgreSQLApplication.patroni_password",
+            new_callable=PropertyMock,
+            return_value="test-pass",
+        ),
+    ):
+        _patroni_url.return_value = "https://server5"
+        assert patroni.local_dcs_is_standby_cluster() is True
+        _patroni_url.return_value = "https://server6"
+        assert patroni.local_dcs_is_standby_cluster() is False
+        _patroni_url.return_value = "https://server7"
+        assert patroni.local_dcs_is_standby_cluster() is None

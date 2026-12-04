@@ -3,10 +3,12 @@
 """Unit tests for the async-replication data-plane manager."""
 
 import json
+from datetime import UTC, datetime
 from unittest.mock import Mock, PropertyMock, call, patch
 
 import pytest
 from ops import ModelError, SecretNotFoundError
+from single_kernel_postgresql.config.enums import Substrates
 from single_kernel_postgresql.config.literals import (
     APP_SCOPE,
     ASYNC_SHARED_SECRET_ID_KEY,
@@ -571,3 +573,289 @@ def test_update_primary_cluster_data_survives_a_stale_relation(harness, manager)
 def test_get_shared_secret_returns_none_when_the_label_secret_is_missing(harness, manager):
     """A missing peer app secret must read as 'not created yet', not crash."""
     assert manager.get_shared_secret() is None
+
+
+# -- DPE-12082: standby rejoin gating ------------------------------------------
+
+
+def test_wait_for_standby_leader_reinitialises_raft_on_a_wrong_group_view(
+    harness, manager, substrate
+):
+    """A local view with members but no standby_leader role, plus a DCS config.
+
+    without standby_cluster, is a divergent realm.
+
+    The unit must wipe its raft data and rejoin fresh (DPE-12082).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=False),
+        patch.object(manager.patroni_manager, "local_dcs_is_standby_cluster", return_value=False),
+        patch.object(manager.patroni_manager, "stop_patroni", return_value=True) as stop,
+        patch.object(manager.patroni_manager, "start_patroni", return_value=True) as start,
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    remove_raft_state.assert_called_once()
+    stop.assert_called_once()
+    start.assert_called_once()
+    assert manager.state.peer.data.get("last-raft-reinit")
+    event.defer.assert_called_once()
+
+
+def test_wait_for_standby_leader_does_not_reinitialise_a_healthy_realm_during_an_outage(
+    harness, manager, substrate
+):
+    """A realm whose DCS config still carries standby_cluster is the correct realm.
+
+    The /cluster standby_leader role is recomputed from the expiring DCS leader
+    key, so a >TTL standby-leader outage makes every healthy member's view look
+    like the divergent signature. The DCS-config check must veto the reinit
+    (DPE-12082 follow-up review).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=False),
+        patch.object(manager.patroni_manager, "local_dcs_is_standby_cluster", return_value=True),
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    remove_raft_state.assert_not_called()
+    event.defer.assert_called_once()
+
+
+def test_wait_for_standby_leader_does_not_reinitialise_when_the_dcs_view_is_unknown(
+    harness, manager, substrate
+):
+    """An unreachable local /config must read as unknown: no reinit on uncertainty."""
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=False),
+        patch.object(manager.patroni_manager, "local_dcs_is_standby_cluster", return_value=None),
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    remove_raft_state.assert_not_called()
+    event.defer.assert_called_once()
+
+
+def test_wait_for_standby_leader_does_not_reinitialise_when_a_standby_leader_member_exists(
+    harness, manager, substrate
+):
+    """A standby_leader member present but not running is normal waiting.
+
+    Not a divergent realm: no raft wipe (DPE-12082).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=True),
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    remove_raft_state.assert_not_called()
+    event.defer.assert_called_once()
+
+
+def test_wait_for_standby_leader_reinit_is_debounced(harness, manager, substrate):
+    """The raft reinit must not churn: within the debounce window it defers only."""
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    manager.state.peer.data.update({"last-raft-reinit": str(int(datetime.now(UTC).timestamp()))})
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=False),
+        patch.object(manager.patroni_manager, "local_dcs_is_standby_cluster", return_value=False),
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    remove_raft_state.assert_not_called()
+    event.defer.assert_called_once()
+
+
+def test_wait_for_standby_leader_never_reinitialises_on_k8s(harness, manager, substrate):
+    """The raft reinit is VM-only: on K8s the wait defers without touching Patroni."""
+    if substrate == Substrates.VM:
+        pytest.skip("K8s-only behaviour")
+    _set_leader(harness, leader=False)
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=False),
+        patch.object(manager.patroni_manager, "stop_patroni", return_value=True) as stop,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    stop.assert_not_called()
+    event.defer.assert_called_once()
+
+
+def test_handle_leader_database_start_restarts_patroni_once_partners_render(
+    harness, manager, substrate
+):
+    """The standby leader's raft must be restarted once partners render.
+
+    Patroni consumes raft partner_addrs at process start only, and the leader's
+    first start rendered none (DPE-12082).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    event = Mock()
+    with (
+        patch.object(manager, "get_partner_addresses", return_value=["10.0.0.1", "10.0.0.2"]),
+        patch.object(manager.patroni_manager, "restart_patroni", return_value=True) as restart,
+    ):
+        assert manager._handle_leader_database_start(event) is False
+        restart.assert_called_once()
+        assert manager.state.peer.data.get("raft-partners-restarted") == "True"
+        # The restart is one-shot per conversion.
+        assert manager._handle_leader_database_start(event) is False
+        restart.assert_called_once()
+
+
+def test_handle_leader_database_start_retries_the_restart_when_it_fails(
+    harness, manager, substrate
+):
+    """A failed partner restart must not consume the one-shot flag: the hook.
+
+    raises so Juju retries with the flag still unset (DPE-12082 review).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    event = Mock()
+    with (
+        patch.object(manager, "get_partner_addresses", return_value=["10.0.0.1"]),
+        patch.object(manager.patroni_manager, "restart_patroni", return_value=False) as restart,
+    ):
+        with pytest.raises(AsyncReplicationError):
+            manager._handle_leader_database_start(event)
+        restart.assert_called_once()
+        assert manager.state.peer.data.get("raft-partners-restarted") is None
+
+
+def test_handle_leader_database_start_does_not_restart_without_partners(
+    harness, manager, substrate
+):
+    """No partner list rendered (e.g. peers unknown yet): no restart, no flag."""
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    event = Mock()
+    with (
+        patch.object(manager, "get_partner_addresses", return_value=[]),
+        patch.object(manager.patroni_manager, "restart_patroni", return_value=True) as restart,
+    ):
+        assert manager._handle_leader_database_start(event) is False
+    restart.assert_not_called()
+    assert manager.state.peer.data.get("raft-partners-restarted") is None
+
+
+def test_stop_database_clears_the_partner_restart_flag(harness, manager, substrate):
+    """A new conversion must re-arm the one-shot partner restart: the flag is.
+
+    cleared in the leader's stop branch (DPE-12082 test-adequacy follow-up).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    manager.state.peer.data.update({"raft-partners-restarted": "True"})
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "stop_patroni", return_value=True),
+        patch.object(manager, "_configure_standby_cluster", return_value=True),
+        patch.object(manager.workload, "clear_data_directories"),
+        patch.object(manager.workload, "remove_raft_state"),
+    ):
+        assert manager._stop_database(event) is True
+    assert manager.state.peer.data.get("raft-partners-restarted") is None
+
+
+def test_reinit_failure_keeps_the_debounce_marker_unset(harness, manager, substrate):
+    """A failed stop must not consume the debounce marker: the next event retries.
+
+    the reinit immediately instead of waiting out the window (review follow-up).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=False),
+        patch.object(manager.patroni_manager, "local_dcs_is_standby_cluster", return_value=False),
+        patch.object(manager.patroni_manager, "stop_patroni", return_value=False) as stop,
+        patch.object(manager.patroni_manager, "start_patroni", return_value=True),
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    stop.assert_called_once()
+    remove_raft_state.assert_not_called()
+    assert manager.state.peer.data.get("last-raft-reinit") is None
+    event.defer.assert_called_once()
+
+
+def test_wait_for_standby_leader_reinit_stops_after_three_attempts(harness, manager, substrate):
+    """The reinit must not restart PostgreSQL forever.
+
+    After the attempt cap the unit waits for operator intervention (round 2).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    manager.state.peer.data.update({"raft-reinit-count": "3"})
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=False),
+        patch.object(manager.patroni_manager, "local_dcs_is_standby_cluster", return_value=False),
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    remove_raft_state.assert_not_called()
+    event.defer.assert_called_once()
+
+
+def test_wait_for_standby_leader_resets_the_reinit_cap_when_the_realm_is_correct(
+    harness, manager, substrate
+):
+    """A correct local realm clears the reinit attempt cap.
+
+    A standby_leader present in the local view means the later divergence can
+    still self-heal (DPE-12082 review round 2).
+    """
+    if substrate == Substrates.K8S:
+        pytest.skip("VM-only behaviour")
+    _set_leader(harness, leader=False)
+    manager.state.peer.data.update({"raft-reinit-count": "3"})
+    event = Mock()
+    with (
+        patch.object(manager.patroni_manager, "get_standby_leader", return_value=None),
+        patch.object(manager.patroni_manager, "is_member_isolated", False),
+        patch.object(manager.patroni_manager, "local_view_has_standby_leader", return_value=True),
+        patch.object(manager.workload, "remove_raft_state") as remove_raft_state,
+    ):
+        assert manager._wait_for_standby_leader(event) is True
+    assert manager.state.peer.data.get("raft-reinit-count") is None
+    remove_raft_state.assert_not_called()

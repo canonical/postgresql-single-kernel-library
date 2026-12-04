@@ -45,6 +45,7 @@ from single_kernel_postgresql.config.enums import Substrates
 from single_kernel_postgresql.config.exceptions import (
     ClusterNotPromotedError,
     NotReadyError,
+    PostgreSQLFileOperationError,
     StandbyClusterAlreadyPromotedError,
 )
 from single_kernel_postgresql.config.literals import (
@@ -870,6 +871,9 @@ class AsyncReplicationManager(BaseManager):
             if self.state.model.unit.is_leader():
                 # Remove the "cluster_initialised" flag to avoid self-healing in the update status hook.
                 self.state.application.data.update({"cluster_initialised": ""})
+                # Reset the one-shot partner-restart marker so the next conversion
+                # re-applies it (DPE-12082).
+                self.state.peer.data.pop("raft-partners-restarted", None)
                 if not self._configure_standby_cluster(event):
                     return False
 
@@ -966,6 +970,19 @@ class AsyncReplicationManager(BaseManager):
         peers = self.state.peer_relation.units if self.state.peer_relation else []
         if not k8s:
             self.update_config()
+            if (
+                self.get_partner_addresses()
+                and self.state.peer.data.get("raft-partners-restarted") != "True"
+            ):
+                # DPE-12082: Patroni consumes the raft partner list once at process
+                # start. The leader's first standby start rendered no partners (the
+                # unit counter is only set once the member is running), so the raft
+                # bootstrapped as a single-member group. Restart it once the
+                # re-render includes the partners, or the peers can never join.
+                # Raise on failure so the hook retries with the flag still unset.
+                if not self.patroni_manager.restart_patroni():
+                    raise AsyncReplicationError("Failed to restart patroni service.")
+                self.state.peer.data.update({"raft-partners-restarted": "True"})
         if all(
             self.state.peer_relation.data[unit].get("unit-promoted-cluster-counter")  # type: ignore
             == self.get_highest_promoted_cluster_counter_value()
@@ -981,6 +998,66 @@ class AsyncReplicationManager(BaseManager):
             event.defer()
             return True
         return False
+
+    def _reinit_raft_to_rejoin_standby(self) -> bool:
+        """Wipe this unit's raft data so it can rejoin the standby leader's group.
+
+        The caller has already established that the local DCS view lists members
+        with no standby_leader role AND that the local DCS config has no
+        ``standby_cluster`` key: the unit is serving a divergent raft realm
+        (typically the pre-outage primary group) that the real standby leader's
+        raft will never accept it into (DPE-12082). The DCS-config check is what
+        separates this from a healthy realm whose standby leader is merely down —
+        the ``/cluster`` role is recomputed from the expiring DCS leader key and
+        disappears after the failover TTL, but the ``standby_cluster`` config
+        lives in the replicated raft log and survives leader outages.
+
+        Stop Patroni, remove the raft state and start again so the unit
+        bootstraps fresh and dials into the leader's group. The debounce marker is
+        written only after a successful sequence, so failures retry on the next
+        event instead of waiting out the window.
+
+        Returns:
+            True when a reinitialisation was performed.
+        """
+        now = int(datetime.now(UTC).timestamp())
+        try:
+            last = int(self.state.peer.data.get("last-raft-reinit") or "0")
+        except ValueError:
+            last = 0
+        if now - last <= 300:
+            return False
+        try:
+            attempts = int(self.state.peer.data.get("raft-reinit-count") or "0")
+        except ValueError:
+            attempts = 0
+        if attempts >= 3:
+            # A unit that keeps re-adopting a stale realm (e.g. from a still-
+            # divergent Juju leader) must not restart PostgreSQL forever.
+            logger.warning(
+                "Raft reinit already attempted %s times; waiting for operator intervention",
+                attempts,
+            )
+            return False
+        logger.info(
+            "Local raft realm has no standby_leader member and no standby_cluster"
+            " DCS config; reinitialising raft data to rejoin the standby leader"
+        )
+        self.set_unit_status(WaitingStatus("Reinitialising raft to rejoin the standby leader"))
+        try:
+            if not self.patroni_manager.stop_patroni():
+                raise AsyncReplicationError("Failed to stop patroni service.")
+            cast("VMWorkload", self.workload).remove_raft_state()
+            if not self.patroni_manager.start_patroni():
+                raise AsyncReplicationError("Failed to start patroni service.")
+        except (AsyncReplicationError, PostgreSQLFileOperationError):
+            # A failed wipe/restart must not wedge the unit silently: the marker
+            # stays unset, so the next redelivered event retries the sequence.
+            logger.exception("Raft reinitialisation to rejoin the standby leader failed")
+        else:
+            self.state.peer.data.update({"last-raft-reinit": str(now)})
+            self.state.peer.data.update({"raft-reinit-count": str(attempts + 1)})
+        return True
 
     def _wait_for_standby_leader(self, event: RelationChangedEvent) -> bool:
         """Wait for the standby leader to be up and running."""
@@ -998,6 +1075,15 @@ class AsyncReplicationManager(BaseManager):
                 )
                 event.defer()
                 return True
+            if not k8s:
+                if self.patroni_manager.local_view_has_standby_leader():
+                    # The local realm is correct again: reset the reinit attempt cap.
+                    self.state.peer.data.pop("raft-reinit-count", None)
+                elif self.patroni_manager.local_dcs_is_standby_cluster() is False and (
+                    self._reinit_raft_to_rejoin_standby()
+                ):
+                    event.defer()
+                    return True
             self.set_unit_status(
                 WaitingStatus("Waiting for the standby leader start the database")
             )

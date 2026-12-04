@@ -1535,7 +1535,16 @@ class PostgreSQLEventsHandler(Object):
         # stopped service seconds later. The cheap snap running-probe is used here,
         # NOT member_started (which retries over the Patroni API for up to 60s).
         if not self.workload.is_patroni_running():
-            self.patroni_manager.start_patroni()
+            if self.state.peer.is_unit_stopped:
+                # The async-replication conversion stopped this unit and owns its
+                # start: starting Patroni here would bring up a raft group before
+                # the standby leader exists (DPE-12082 split-raft race).
+                logger.debug(
+                    "Early exit on_peer_relation_changed: unit stopped by the"
+                    " standby conversion; Patroni start owned by the async flow"
+                )
+            else:
+                self.patroni_manager.start_patroni()
 
         # Assert the member is up and running before marking the unit as active.
         if not self.patroni_manager.member_started:
