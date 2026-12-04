@@ -1,0 +1,103 @@
+[32mINFO    [0m tests.integration.charm.high_availability.test_scaling_three_units:test_scaling_three_units.py:124 removing primaries, sync_standbys
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju machines --model testing
+[32mINFO    [0m tests.integration.charm.helpers:helpers.py:1317 Cluster members are: [{'name': 'postgresql-0', 'role': 'leader', 'state': 'running', 'api_url': 'https://10.252.72.248:8008/patroni', 'host': '10.252.72.248', 'port': 5432, 'timeline': 3}, {'name': 'postgresql-3', 'role': 'sync_standby', 'state': 'streaming', 'api_url': 'https://10.252.72.216:8008/patroni', 'host': '10.252.72.216', 'port': 5432, 'timeline': 3, 'lag': 0}, {'name': 'postgresql-4', 'role': 'sync_standby', 'state': 'streaming', 'api_url': 'https://10.252.72.210:8008/patroni', 'host': '10.252.72.210', 'port': 5432, 'timeline': 3, 'lag': 0}]
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql-test-app/0 start-continuous-writes
+[32mINFO    [0m tests.integration.charm.high_availability.test_scaling_three_units:test_scaling_three_units.py:132 Stopping unit postgresql/0
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju exec --model testing --unit postgresql/0 -- hostname
+[32mINFO    [0m tests.integration.charm.high_availability.test_scaling_three_units:test_scaling_three_units.py:132 Stopping unit postgresql/3
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju exec --model testing --unit postgresql/3 -- hostname
+[32mINFO    [0m tests.integration.charm.high_availability.test_scaling_three_units:test_scaling_three_units.py:136 Deleting unit postgresql/0
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju remove-unit --model testing --no-prompt postgresql/0 --force
+[32mINFO    [0m tests.integration.charm.high_availability.test_scaling_three_units:test_scaling_three_units.py:136 Deleting unit postgresql/3
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju remove-unit --model testing --no-prompt postgresql/3 --force
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/0] status: unknown (agent lost, see 'juju show-status-log postgresql/0')
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/3] status: unknown (agent lost, see 'juju show-status-log postgresql/3')
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/4] status: active (Primary (read-only))
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/0] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: active (Primary (read-only)) -> blocked (Raft majority loss, run: promote-to-primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/0] status changed: unknown (agent lost, see 'juju show-status-log postgresql/0') -> active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/3] status changed: unknown (agent lost, see 'juju show-status-log postgresql/3') -> active ()
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/4] status: blocked (Raft majority loss, run: promote-to-primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/0] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/4] status: blocked (Raft majority loss, run: promote-to-primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/0] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql/4 promote-to-primary --wait 600s --params /root/snap/juju/common/tmpfoz9yph5
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/4] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/0] status: active (received database credentials of the first database)
+[32mINFO    [0m tests.integration.charm.high_availability.test_scaling_three_units:test_scaling_three_units.py:180 Scaling back up
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju add-unit --model testing postgresql --num-units 2
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/4] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/5] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql/6] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/0] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/5] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/6] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/5] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/6] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: active (Primary) -> waiting (waiting for peer IP)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: waiting (waiting for peer IP) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: active (Primary (degraded)) -> waiting (waiting for peer IP)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: waiting (waiting for peer IP) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: active (Primary (degraded)) -> waiting (waiting for peer IP)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: waiting (waiting for peer IP) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/5] status changed: maintenance (installing charm software) -> waiting (awaiting for member to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/5] status changed: waiting (awaiting for member to start) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: active (Primary (degraded)) -> maintenance (reconfiguring cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: maintenance (reconfiguring cluster) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/6] status changed: maintenance (installing charm software) -> waiting (awaiting for member to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: active (Primary (degraded)) -> maintenance (reconfiguring cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: maintenance (reconfiguring cluster) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/6] status changed: waiting (awaiting for member to start) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql/4] status changed: active (Primary (degraded)) -> active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:4rikfb4m9msvhnm7vmqg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju machines --model testing
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m tests.integration.charm.helpers:helpers.py:1455 Initial writes {'testing.postgresql-4': 445, 'testing.postgresql-5': 445, 'testing.postgresql-6': 445}
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:4rikfb4m9msvhnm7vmqg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju machines --model testing
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m tests.integration.charm.helpers:helpers.py:1464 Retry writes {'testing.postgresql-4': 448, 'testing.postgresql-5': 448, 'testing.postgresql-6': 448}
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju machines --model testing
+[32mINFO    [0m tests.integration.charm.helpers:helpers.py:1317 Cluster members are: [{'name': 'postgresql-4', 'role': 'leader', 'state': 'running', 'api_url': 'https://10.252.72.210:8008/patroni', 'host': '10.252.72.210', 'port': 5432, 'timeline': 6}, {'name': 'postgresql-5', 'role': 'sync_standby', 'state': 'streaming', 'api_url': 'https://10.252.72.42:8008/patroni', 'host': '10.252.72.42', 'port': 5432, 'timeline': 6, 'lag': 0}, {'name': 'postgresql-6', 'role': 'sync_standby', 'state': 'streaming', 'api_url': 'https://10.252.72.188:8008/patroni', 'host': '10.252.72.188', 'port': 5432, 'timeline': 6, 'lag': 0}]
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql-test-app/0 stop-continuous-writes
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:4rikfb4m9msvhnm7vmqg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju machines --model testing
+[32mINFO    [0m tests.integration.charm.helpers:helpers.py:1533 member: testing.postgresql-4, count: 450, max_number_written: 450, total_expected_writes: 450
+[32mINFO    [0m tests.integration.charm.helpers:helpers.py:1533 member: testing.postgresql-5, count: 450, max_number_written: 450, total_expected_writes: 450
+[32mINFO    [0m tests.integration.charm.helpers:helpers.py:1533 member: testing.postgresql-6, count: 450, max_number_written: 450, total_expected_writes: 450
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql-test-app/0 clear-continuous-writes

@@ -1,0 +1,94 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m tests.integration.charm.high_availability.conftest:conftest.py:125 Clearing continuous writes
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql-test-app/0 clear-continuous-writes --wait 120s
+[32mINFO    [0m tests.integration.charm.high_availability.conftest:conftest.py:128 Starting continuous writes
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql-test-app/0 start-continuous-writes
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:130 Identifying primary and replica units
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql/0 get-primary
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:135 Primary: postgresql/0 | Replica under test: postgresql/1
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:139 Verifying continuous writes are flowing
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql/0 get-primary
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:142 Stopping Patroni on postgresql/1
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo systemctl stop snap.charmed-postgresql.patroni'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:145 Waiting for Patroni to stop on postgresql/1 before deleting pg_control
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'systemctl is-active snap.charmed-postgresql.patroni'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:161 Deleting pg_control at /var/snap/charmed-postgresql/common/var/lib/postgresql/16/main/global/pg_control on postgresql/1
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo rm /var/snap/charmed-postgresql/common/var/lib/postgresql/16/main/global/pg_control'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:164 Starting Patroni on postgresql/1 (pg_control is now missing)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo systemctl start snap.charmed-postgresql.patroni'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:167 Confirming pg_control deletion broke replica postgresql/1 (not streaming)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo grep -iEh '"'"'error when calling pg_controldata|system ID is invalid'"'"' /var/snap/charmed-postgresql/common/var/log/patroni/patroni.log*'
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo grep -iEh '"'"'error when calling pg_controldata|system ID is invalid'"'"' /var/snap/charmed-postgresql/common/var/log/patroni/patroni.log*'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:187 Replica postgresql/1 broken (state='stopped') before reinit
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:189 Running patronictl reinit on postgresql/1
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo charmed-postgresql.patronictl -c /var/snap/charmed-postgresql/current/etc/patroni/patroni.yaml reinit postgresql postgresql-1 --force'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:205 Waiting for postgresql/1 to reach the streaming state after reinit
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:214 Replica postgresql/1 is streaming after reinit
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:216 Checking reinit logged no data-directory permission errors on postgresql/1
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo grep -iEh '"'"'could not remove data directory|could not rename data directory|permissionerror'"'"' /var/snap/charmed-postgresql/common/var/log/patroni/patroni.log*'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:227 No data-directory permission errors logged during reinit on postgresql/1
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:229 Verifying pg_control exists in data directory of postgresql/1 after reinit
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing postgresql/1 'sudo test -f /var/snap/charmed-postgresql/common/var/lib/postgresql/16/main/global/pg_control && echo exists || echo missing'
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:238 pg_control is present at /var/snap/charmed-postgresql/common/var/lib/postgresql/16/main/global/pg_control on postgresql/1
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:240 Verifying data integrity on all units after reinit
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql/0 get-primary
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:23u5bhqjgqpc98onebgg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:fgkjbeh7onbi5ea6sdvg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:k9rk1si7t2kslih5vr7g --format json --reveal
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:242 Data integrity verified: all units (including postgresql/1) have consistent data
+[32mINFO    [0m tests.integration.charm.high_availability.conftest:conftest.py:139 Clearing continuous writes
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju run --model testing --format json postgresql-test-app/0 clear-continuous-writes --wait 120s

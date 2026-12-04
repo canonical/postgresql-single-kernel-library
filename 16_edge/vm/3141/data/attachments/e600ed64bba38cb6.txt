@@ -1,0 +1,68 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=10s
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing postgresql-a:logical-replication-offer postgresql-b:logical-replication
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c/0] status: active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=5m
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing postgresql-b profile=testing 'logical-replication-subscription-request={"testdb": ["public.users"]}'
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=10s
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-b/0] status changed: active (Primary) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-b/0] status changed: active () -> active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=5m
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-a/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://e0ae7b6d-9a80-4c51-8b8d-10b34a5789f9/7ebatasb740ecn30ic6g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-a/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-b/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://e0ae7b6d-9a80-4c51-8b8d-10b34a5789f9/kaim5u552hfa4r5sr4r0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-b/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=10s
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing postgresql-b:logical-replication-offer postgresql-a:logical-replication
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c/0] status: active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=5m
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing postgresql-a profile=testing 'logical-replication-subscription-request={"testdb": ["public.users"]}'
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-a/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-b/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [data-integrator-c/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-a/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-b/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-c/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-a/0] status changed: active (Primary) -> blocked (Circular replication detected for table public.users)

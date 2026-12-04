@@ -1,0 +1,7 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:77 Deploying PostgreSQL cluster (postgresql, 3 units)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing /root/snap/juju/common/tmpr5ntmarx/_temp.charm postgresql --base ubuntu@24.04 --config profile=testing --num-units 3
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:88 Deploying test application (postgresql-test-app)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing postgresql-test-app postgresql-test-app --base ubuntu@24.04 --channel latest/edge
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing postgresql:database postgresql-test-app:database
+[32mINFO    [0m tests.integration.charm.high_availability.test_patroni_reinit:test_patroni_reinit.py:99 Waiting for all applications to become active
