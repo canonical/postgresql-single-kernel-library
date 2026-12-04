@@ -1,0 +1,4 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing --container postgresql postgresql-k8s/0 'grep PASSWORD /var/lib/pg/logs/16/main/pg_logs/postgresql-*.log'
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing --container postgresql postgresql-k8s/1 'grep PASSWORD /var/lib/pg/logs/16/main/pg_logs/postgresql-*.log'
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju ssh --model testing --container postgresql postgresql-k8s/2 'grep PASSWORD /var/lib/pg/logs/16/main/pg_logs/postgresql-*.log'

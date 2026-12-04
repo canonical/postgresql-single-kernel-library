@@ -1,0 +1,30 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing postgresql-test-app:multiple-database-clusters database
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju integrate --model testing postgresql-test-app:multiple-database-clusters another-database
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-application] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-application/0] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-database] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-database/0] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-database/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [another-database/2] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [database] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [database/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [database/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [database/2] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/0] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [postgresql-test-app/1] status: active (received database credentials of the first database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-test-app] status changed: active (received database credentials of the first database) -> active (received database credentials for cluster another-database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-test-app/0] status changed: active (received database credentials of the first database) -> active (received database credentials for cluster another-database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-test-app/1] status changed: active (received database credentials of the first database) -> active (received database credentials for cluster another-database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-test-app] status changed: active (received database credentials for cluster another-database) -> active (received database credentials for cluster database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-test-app/0] status changed: active (received database credentials for cluster another-database) -> active (received database credentials for cluster database)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [postgresql-test-app/1] status changed: active (received database credentials for cluster another-database) -> active (received database credentials for cluster database)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://0713d68f-58dc-4a1d-82fd-ca034da912fe/am35qhgi7i9qahctih7g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m httpx2:_client.py:1085 HTTP Request: GET https://127.0.0.1:6443/api/v1/namespaces/testing/services/database-primary "HTTP/1.1 200 OK"
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://0713d68f-58dc-4a1d-82fd-ca034da912fe/r5jplakambe1751808vg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing postgresql-test-app/0 --format json
+[32mINFO    [0m httpx2:_client.py:1085 HTTP Request: GET https://127.0.0.1:6443/api/v1/namespaces/testing/services/another-database-primary "HTTP/1.1 200 OK"
