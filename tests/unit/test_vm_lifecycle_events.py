@@ -37,6 +37,19 @@ def handler(harness):
     return handler
 
 
+@pytest.mark.parametrize("method", ["_vm_peer_relation_changed", "_vm_config_changed"])
+def test_config_events_defer_without_unit_ip(handler, method):
+    event = Mock()
+    with (
+        patch.object(type(handler.state), "unit_ip", new_callable=PropertyMock, return_value=None),
+        patch.object(handler.charm, "update_config") as update_config,
+    ):
+        getattr(handler, method)(event)
+
+    event.defer.assert_called_once_with()
+    update_config.assert_not_called()
+
+
 def _rel_id(harness):
     return harness.model.get_relation(PEER_RELATION).id
 

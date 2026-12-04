@@ -530,8 +530,18 @@ class ConfigManager(BaseManager):
             logger.info("PostgreSQL restart required")
             self.request_restart()
 
-    def _member_started_gate(self, postgresql_client: PostgreSQLClient) -> bool | None:
+    def _patroni_started_gate(self, postgresql_client: PostgreSQLClient) -> bool | None:
         """Early-exit verdict when Patroni has not started yet, or None to continue."""
+        if not self.workload.is_patroni_running():
+            # If Patroni/PostgreSQL has not started yet and TLS relations was initialised,
+            # then mark TLS as enabled. This commonly happens when the charm is deployed
+            # in a bundle together with the TLS certificates operator. This flag is used to
+            # know when to call the Patroni API using HTTP or HTTPS.
+            self.state.peer.tls = self.is_tls_enabled
+            self.database_manager.update_endpoints(**self._client_relation_endpoint_inputs())
+            logger.debug("Early exit update_config: Workload not started yet")
+            return True
+
         if self.patroni_manager.member_started:
             return None
         if self.is_tls_enabled:
@@ -563,6 +573,10 @@ class ConfigManager(BaseManager):
             DeployedWithoutTrustError: on K8s when the app lacks cluster trust; the caller
                 is expected to catch this.
         """
+        if self.state.substrate == Substrates.VM and not self.state.unit_ip:
+            logger.debug("Skipping Patroni config update: waiting for unit IP")
+            return False
+
         # Snapshot resources once so parameter-building and the API patch agree. On K8s
         # these are lightkube reads; re-fetching per callee doubled the API calls and
         # could disagree mid-scaling.
@@ -610,17 +624,7 @@ class ConfigManager(BaseManager):
         if no_peers:
             return True
 
-        if not self.workload.is_patroni_running():
-            # If Patroni/PostgreSQL has not started yet and TLS relations was initialised,
-            # then mark TLS as enabled. This commonly happens when the charm is deployed
-            # in a bundle together with the TLS certificates operator. This flag is used to
-            # know when to call the Patroni API using HTTP or HTTPS.
-            self.state.peer.tls = self.is_tls_enabled
-            self.database_manager.update_endpoints(**self._client_relation_endpoint_inputs())
-            logger.debug("Early exit update_config: Workload not started yet")
-            return True
-
-        if (verdict := self._member_started_gate(postgresql_client)) is not None:
+        if (verdict := self._patroni_started_gate(postgresql_client)) is not None:
             return verdict
 
         # Identical rendered parameters → nothing to apply: skip the Patroni API

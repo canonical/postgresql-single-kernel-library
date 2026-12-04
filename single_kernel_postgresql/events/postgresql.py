@@ -1507,6 +1507,11 @@ class PostgreSQLEventsHandler(Object):
 
     def _vm_peer_relation_changed(self, event: "HookEvent") -> None:
         """Reconfigure cluster members on VM (port of the charm's _on_peer_relation_changed)."""
+        if not self.state.unit_ip:
+            logger.debug("Deferring peer-relation-changed: waiting for unit IP")
+            event.defer()
+            return
+
         try:
             self.charm.update_config()
         except RetryError:
@@ -1657,6 +1662,11 @@ class PostgreSQLEventsHandler(Object):
 
     def _vm_config_changed(self, event: "ConfigChangedEvent") -> None:
         """Handle configuration changes on VM (port of the charm's _on_config_changed)."""
+        if not self.state.unit_ip:
+            logger.debug("Deferring config-changed: waiting for unit IP")
+            event.defer()
+            return
+
         if not self._vm_config_changed_gates(event):
             return
 
