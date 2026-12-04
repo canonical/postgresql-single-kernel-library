@@ -1378,7 +1378,7 @@ class PostgreSQLEventsHandler(Object):
             for attempt in Retrying(stop=stop_after_delay(60), wait=wait_fixed(3)):
                 with attempt:
                     if (
-                        len(self.patroni_manager.get_running_cluster_members())
+                        len(self.patroni_manager.get_running_cluster_members(live=True))
                         < self.state.application.planned_units
                     ):
                         raise SwitchoverFailedError("demoted primary has not rejoined yet")
