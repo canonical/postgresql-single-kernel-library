@@ -563,6 +563,10 @@ class ConfigManager(BaseManager):
             DeployedWithoutTrustError: on K8s when the app lacks cluster trust; the caller
                 is expected to catch this.
         """
+        if self.state.substrate == Substrates.VM and not self.state.unit_ip:
+            logger.debug("Skipping Patroni config update: waiting for unit IP")
+            return False
+
         # Snapshot resources once so parameter-building and the API patch agree. On K8s
         # these are lightkube reads; re-fetching per callee doubled the API calls and
         # could disagree mid-scaling.

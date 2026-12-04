@@ -267,11 +267,10 @@ def test_vm_self_rule_uses_the_ipv6_prefix_length():
     )
 
 
-def test_vm_self_rule_renders_without_a_unit_ip():
-    """A unit with no bind address yet must still render (as it did before IPv6 support)."""
-    context = _base_context() | {"connectivity": False, "self_ip": None}
+def test_vm_self_rule_uses_the_ipv4_prefix_length():
+    context = _base_context() | {"connectivity": False, "self_ip": "10.0.0.1"}
     rendered = yaml.safe_load(_MERGED_TEMPLATE.render(substrate="vm", **context))
-    assert "host all all None/32 scram-sha-256" in rendered["postgresql"]["pg_hba"]
+    assert "host all all 10.0.0.1/32 scram-sha-256" in rendered["postgresql"]["pg_hba"]
 
 
 @pytest.mark.parametrize("substrate", ["vm", "k8s"])

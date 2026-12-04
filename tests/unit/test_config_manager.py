@@ -814,6 +814,21 @@ def orchestrate(config, postgresql_client):
         yield config
 
 
+@pytest.mark.parametrize("no_peers", [False, True])
+def test_update_config_without_unit_ip(substrate, orchestrate, postgresql_client, no_peers):
+    with patch.object(CharmState, "unit_ip", new_callable=PropertyMock, return_value=None):
+        result = orchestrate.update_config(postgresql_client, no_peers=no_peers)
+
+    if substrate == Substrates.VM:
+        assert result is False
+        orchestrate.resource_provider.assert_not_called()
+        orchestrate.render_patroni_yml_file.assert_not_called()
+        orchestrate.restart_services.assert_not_called()
+    else:
+        assert result is True
+        orchestrate.render_patroni_yml_file.assert_called_once()
+
+
 def test_update_config_no_peers_returns_true_early(orchestrate, postgresql_client):
     assert orchestrate.update_config(postgresql_client, no_peers=True) is True
     orchestrate.render_patroni_yml_file.assert_called_once()
