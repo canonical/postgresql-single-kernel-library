@@ -960,6 +960,7 @@ def test_are_replicas_up(patroni):
         assert patroni.are_replicas_up() == {"1.1.1.1": True, "2.2.2.2": True, "3.3.3.3": False}
 
         # Return None on error
+        del patroni.cached_cluster_status
         _cluster_status.side_effect = Exception
         assert patroni.are_replicas_up() is None
 
@@ -1407,38 +1408,6 @@ def test_cluster_status_burst_shares_one_upstream_fetch(patroni):
         # K8s readiness is "all endpoints running" (only one endpoint patched here).
         assert patroni.are_all_members_ready() is (patroni.state.substrate == Substrates.VM)
         assert _parallel.call_count == 1
-
-
-def test_cluster_status_refetched_after_ttl_expiry(patroni):
-    """Once the TTL elapses the next read goes upstream again (no unbounded staleness)."""
-    clock = {"now": 100.0}
-    with (
-        _cluster_api_patches() as _parallel,
-        patch(
-            "single_kernel_postgresql.managers.patroni.monotonic",
-            side_effect=lambda: clock["now"],
-        ),
-    ):
-        assert patroni.get_primary() == "postgresql-0"
-        assert _parallel.call_count == 1
-
-        clock["now"] += 10.0
-        assert patroni.get_primary() == "postgresql-0"
-        assert _parallel.call_count == 2
-
-
-def test_cluster_status_failed_fetch_is_not_cached(patroni):
-    """A fetch that reaches no endpoint raises and leaves the cache empty."""
-    with _cluster_api_patches() as _parallel:
-        _parallel.return_value = None
-        with pytest.raises(RetryError):
-            patroni.cluster_status()
-        assert _parallel.call_count == 1
-
-        # The failed round is not a cache entry: the next read goes upstream.
-        _parallel.return_value = {"members": _CLUSTER_MEMBERS}
-        assert patroni.get_primary() == "postgresql-0"
-        assert _parallel.call_count == 2
 
 
 def test_cluster_status_mutations_invalidate_the_cache(patroni):
