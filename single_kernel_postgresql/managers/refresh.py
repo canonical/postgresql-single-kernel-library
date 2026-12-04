@@ -754,7 +754,15 @@ class RefreshManager(BaseManager):
             logger.debug("Early exit reconcile: Patroni has not started yet")
             return
 
-        if self._charm.unit.is_leader() and not self._charm.patroni_manager.primary_endpoint_ready:
+        # A standby cluster's leader is labelled as standby leader, so the primary
+        # service has no endpoints there.
+        primary_cluster = self._charm.async_replication.get_primary_cluster()
+        is_standby_cluster = primary_cluster is not None and primary_cluster != self._charm.app
+        if (
+            self._charm.unit.is_leader()
+            and not is_standby_cluster
+            and not self._charm.patroni_manager.primary_endpoint_ready
+        ):
             logger.debug(
                 "Early exit reconcile: current unit is leader but primary endpoint is not ready yet"
             )
