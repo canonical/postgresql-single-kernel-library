@@ -238,11 +238,38 @@ class PatroniManager(BaseManager):
             self._patroni_async_auth,
             verify,
         ):
+            response = self._view_of_primary(response, endpoints, verify)
             logger.debug("API cluster_status: %s", response["members"])
             members = response["members"]
             return members
         raise RetryError(
             last_attempt=Future.construct(1, Exception("Unable to reach any units"), True)
+        )
+
+    def _view_of_primary(self, view: dict, endpoints: list[str], verify: bool) -> dict:
+        """The /cluster view of the member holding the leader lock.
+
+        A member cut off from the Raft majority keeps answering /cluster with
+        the leader it last saw, so the view is read from the member answering
+        /primary with 200, which Patroni does only on the lock holder. The
+        first view only supplies the members' addresses. Without a lock
+        holder, during a failover or in a standby cluster, it is kept.
+        """
+        hosts = {member["name"]: member.get("host") for member in view["members"]}
+        primary = parallel_patroni_get_request(
+            "/primary", endpoints, self.verify, self._patroni_async_auth, verify
+        )
+        if not (host := hosts.get((primary or {}).get("patroni", {}).get("name"))):
+            return view
+        return (
+            parallel_patroni_get_request(
+                f"/{PATRONI_CLUSTER_STATUS_ENDPOINT}",
+                [host],
+                self.verify,
+                self._patroni_async_auth,
+                verify,
+            )
+            or view
         )
 
     def get_member_ip(self, member_name: str) -> str | None:
