@@ -1,0 +1,18 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-a/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://3d6ef674-89ab-4e22-883e-176531b3b379/i0pc4v5l8n2v1li869cg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-a/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-a/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://3d6ef674-89ab-4e22-883e-176531b3b379/i0pc4v5l8n2v1li869cg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-a/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-b/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://3d6ef674-89ab-4e22-883e-176531b3b379/if8juovvme8mcf02o1og --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-b/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-b/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://3d6ef674-89ab-4e22-883e-176531b3b379/if8juovvme8mcf02o1og --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-b/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-c/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://3d6ef674-89ab-4e22-883e-176531b3b379/ifif6rbf7hvjdh1722gg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-c/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-c/0 --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret://3d6ef674-89ab-4e22-883e-176531b3b379/ifif6rbf7hvjdh1722gg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-unit --model testing data-integrator-c/0 --format json

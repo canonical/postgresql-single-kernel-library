@@ -1,0 +1,123 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=10s
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing /root/snap/juju/common/tmpq7wfosef/_temp.charm first-cluster --base ubuntu@24.04 --config profile=testing --num-units 3 --storage archive=lxd-btrfs,8046M --storage data=lxd-btrfs,8046M --storage logs=lxd-btrfs,8046M --storage temp=lxd-btrfs,8046M
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing /root/snap/juju/common/tmprtzmnfky/_temp.charm second-cluster --base ubuntu@24.04 --config profile=testing
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/0] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/1] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/2] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster/0] status: waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (agent initialising) -> waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (agent initialising) -> waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (agent initialising) -> waiting (waiting for machine)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/1] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/2] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/1] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: waiting (waiting for machine) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/2] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster] status changed: maintenance (installing charm software) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: maintenance (installing charm software) -> waiting (waiting for peer IP)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/1] status changed: maintenance (installing charm software) -> waiting (awaiting for cluster to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: waiting (waiting for peer IP) -> waiting (awaiting for member to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/2] status changed: maintenance (installing charm software) -> waiting (awaiting for cluster to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster] status changed: maintenance (installing charm software) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: waiting (awaiting for member to start) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: maintenance (installing charm software) -> waiting (waiting for peer IP)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active (Primary (degraded)) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active () -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: waiting (waiting for peer IP) -> waiting (awaiting for member to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active (Primary (degraded)) -> maintenance (reconfiguring cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: maintenance (reconfiguring cluster) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active (Primary (degraded)) -> maintenance (reconfiguring cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: maintenance (reconfiguring cluster) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: waiting (awaiting for member to start) -> active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/1] status changed: waiting (awaiting for cluster to start) -> waiting (awaiting for member to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active (Primary (degraded)) -> maintenance (reconfiguring cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: active (Primary) -> waiting (Updating extensions)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: waiting (Updating extensions) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: maintenance (reconfiguring cluster) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: active () -> active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active (Primary (degraded)) -> maintenance (reconfiguring cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: maintenance (reconfiguring cluster) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active (Primary (degraded)) -> maintenance (reconfiguring cluster)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: maintenance (reconfiguring cluster) -> active (Primary (degraded))
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/2] status changed: waiting (awaiting for cluster to start) -> waiting (awaiting for member to start)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/1] status changed: waiting (awaiting for member to start) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/0] status changed: active (Primary (degraded)) -> active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [first-cluster/2] status changed: waiting (awaiting for member to start) -> active ()
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:45gu8i8e8p9nmaopoudg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:7nfguni99nc5ocsh0emg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:a005v0s1krrf7n2ssgkg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:cv91i1thrg883k50knn0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:dcsfqag79ehllkkgf1ig --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju add-secret --model testing system_users_secret --file /root/snap/juju/common/tmpo1qfovra
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju grant-secret --model testing secret:7q81e9m6uhdjn2daigk0 second-cluster
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing second-cluster system-users=secret:7q81e9m6uhdjn2daigk0
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/2] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: active (Primary) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [second-cluster/0] status changed: active () -> active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:45gu8i8e8p9nmaopoudg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:7nfguni99nc5ocsh0emg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:7q81e9m6uhdjn2daigk0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:a005v0s1krrf7n2ssgkg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:cv91i1thrg883k50knn0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:dcsfqag79ehllkkgf1ig --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju add-secret --model testing system_users_secret --file /root/snap/juju/common/tmpzdelzc6r
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju update-secret --model testing system_users_secret --file /root/snap/juju/common/tmpgwr8ha5a
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/2] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:45gu8i8e8p9nmaopoudg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:7nfguni99nc5ocsh0emg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:7q81e9m6uhdjn2daigk0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:a005v0s1krrf7n2ssgkg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:cv91i1thrg883k50knn0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:dcsfqag79ehllkkgf1ig --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju add-secret --model testing system_users_secret --file /root/snap/juju/common/tmpe6os6414
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju update-secret --model testing system_users_secret --file /root/snap/juju/common/tmpxkxbsnoy
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/2] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:45gu8i8e8p9nmaopoudg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:7nfguni99nc5ocsh0emg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:7q81e9m6uhdjn2daigk0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:a005v0s1krrf7n2ssgkg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:cv91i1thrg883k50knn0 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:dcsfqag79ehllkkgf1ig --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju add-secret --model testing system_users_secret --file /root/snap/juju/common/tmpcr1p_o_1
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju update-secret --model testing system_users_secret --file /root/snap/juju/common/tmpm_tz0xe2
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/1] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [first-cluster/2] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster] status: active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [second-cluster/0] status: active (Primary)
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju remove-unit --model testing --no-prompt second-cluster/0
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=5m

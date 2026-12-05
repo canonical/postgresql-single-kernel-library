@@ -1,0 +1,9 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju secrets --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:0rfq4n0vbhifi37kmelg --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:1qbv95pred6iqlgb1p5g --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:d5lilmpfr6lf5esl5u50 --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju show-secret --model testing secret:i8l800ec6ma8eho1omug --format json --reveal
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m tests.integration.charm.test_charm:test_charm.py:205 connecting to the database host: 10.97.234.8
+[33mWARNING [0m tests.integration.charm.test_charm:test_charm.py:280 Asserting port ranges
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json

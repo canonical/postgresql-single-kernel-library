@@ -1,0 +1,1 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju exec --model testing --format json --unit postgresql/0 -- 'network-get database-peers --format json'

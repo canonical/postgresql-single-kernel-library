@@ -1,0 +1,4 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju exec --model testing --format json --unit postgresql/0 -- 'grep PASSWORD /var/snap/charmed-postgresql/common/var/log/postgresql/postgresql-*.log'
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju exec --model testing --format json --unit postgresql/1 -- 'grep PASSWORD /var/snap/charmed-postgresql/common/var/log/postgresql/postgresql-*.log'
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju exec --model testing --format json --unit postgresql/2 -- 'grep PASSWORD /var/snap/charmed-postgresql/common/var/log/postgresql/postgresql-*.log'

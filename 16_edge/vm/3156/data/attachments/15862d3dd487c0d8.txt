@@ -1,0 +1,13 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju config --model testing postgresql synchronous-node-count=2
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=10s
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m root:helpers.py:208 Cluster members are: [{'name': 'postgresql-0', 'role': 'leader', 'state': 'running', 'api_url': 'https://10.123.58.235:8008/patroni', 'host': '10.123.58.235', 'port': 5432, 'timeline': 1}, {'name': 'postgresql-1', 'role': 'sync_standby', 'state': 'streaming', 'api_url': 'https://10.123.58.158:8008/patroni', 'host': '10.123.58.158', 'port': 5432, 'timeline': 1, 'lag': 0}, {'name': 'postgresql-2', 'role': 'sync_standby', 'state': 'streaming', 'api_url': 'https://10.123.58.76:8008/patroni', 'host': '10.123.58.76', 'port': 5432, 'timeline': 1, 'lag': 0}]
+[32mINFO    [0m tests.integration.charm.high_availability.test_synchronous_policy:test_synchronous_policy.py:132 Waiting for 1 primary and 2 sync standbys, got: {'replicas': [], 'primaries': ['postgresql/0'], 'sync_standbys': ['postgresql/1', 'postgresql/2']}
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju model-config --model testing update-status-hook-interval=5m
