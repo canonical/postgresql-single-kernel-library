@@ -1,0 +1,19 @@
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju status --model testing --format json
+[32mINFO    [0m jubilant:_juju.py:551 cli: juju deploy --model testing /root/snap/juju/common/tmp0j47ybvt/_temp.charm untrusted-postgresql-k8s --base ubuntu@24.04 --config profile=testing --num-units 3 --resource postgresql-image=ghcr.io/canonical/charmed-postgresql@sha256:83ebc9cfe2e4468da268ebef589cb32cf824228a897d09b4c16246ea97b7ef3d
+[32mINFO    [0m tests.integration.charm.test_trust:test_trust.py:38 Waiting for charm to become blocked due to missing --trust
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [untrusted-postgresql-k8s] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [untrusted-postgresql-k8s/0] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [untrusted-postgresql-k8s/1] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1875 [untrusted-postgresql-k8s/2] status: waiting (installing agent)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/0] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/2] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/1] status changed: waiting (installing agent) -> waiting (agent initialising)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/0] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/2] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/1] status changed: waiting (agent initialising) -> maintenance (installing charm software)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s] status changed: maintenance (installing charm software) -> blocked (Run `juju trust untrusted-postgresql-k8s --scope=cluster`. Needed for in-place refreshes)
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/0] status changed: maintenance (installing charm software) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/2] status changed: maintenance (installing charm software) -> active ()
+[32mINFO    [0m jubilant.wait:_juju.py:1880 [untrusted-postgresql-k8s/1] status changed: maintenance (installing charm software) -> active ()
