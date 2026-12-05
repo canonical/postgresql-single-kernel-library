@@ -79,7 +79,7 @@ unit = [
 integration = [
     "pytest==9.1.1",
     "jubilant==1.14.0",
-    "kubernetes==30.1.0",
+    "kubernetes==37.0.3",
     "allure-pytest==2.16.2",
     "allure-pytest-default-results==0.1.4",
     "tomli-w==1.2.0",
